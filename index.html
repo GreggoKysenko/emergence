@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Emergent Ecosystem</title>
+  </head>
+  <body>
+    <div class="controls">
+      <label for="vortex-strength">
+      Vortex strength
+      </label>
+      <input id="vortex-strength" type="range" min="0" max="300" value="80" step="1" />
+      <output id="vortex-value" for="vortex-strength">80</output>
+      <label for="interaction-radius">Interaction radius</label>
+      <input id="interaction-radius" type="range" min="0" max="200" value="60" step="1" />
+      <output id="interaction-radius-value" for="interaction-radius">60</output>
+      <label for="repulsion-strength">Repulsion strength</label>
+      <input id="repulsion-strength" type="range" min="0" max="300" value="100" step="1" />
+      <output id="repulsion-strength-value" for="repulsion-strength">100</output>
+      <label><input id="show-vortex" type="checkbox" /> Show vortex</label>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

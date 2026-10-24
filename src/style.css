@@ -1,0 +1,29 @@
+body {
+  margin: 0;
+  overflow: hidden;
+  background: #151515;
+}
+
+canvas {
+  display: block;
+}
+
+.controls {
+  position: fixed;
+  top: 16px;
+  left: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  max-width: calc(100vw - 60px);
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  color: #ddd;
+  background: #202020;
+  font: 14px system-ui, sans-serif;
+}
+
+.controls output {
+  min-width: 3ch;
+  font-variant-numeric: tabular-nums;
+}
