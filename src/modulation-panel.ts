@@ -7,7 +7,8 @@ export function createModulationPanel() {
   const enabled = document.querySelector<HTMLInputElement>('#enable-modulation')!;
   const list = document.querySelector<HTMLTableSectionElement>('#mapping-rows')!;
   const addButton = document.querySelector<HTMLButtonElement>('#add-mapping')!;
-  const rows: { mapping: Mapping; meter: HTMLMeterElement }[] = [];
+  const randomButton = document.querySelector<HTMLButtonElement>('#random-mappings')!;
+  const rows: { mapping: Mapping; meter: HTMLMeterElement; refresh: () => void }[] = [];
 
   toggle.addEventListener('change', () => {
     panel.hidden = !toggle.checked;
@@ -55,7 +56,15 @@ export function createModulationPanel() {
       mapping.intensity = Number(intensity.value) / Number(intensity.max);
       value.value = mapping.target === 'spawnParticles' ? `${intensity.value} particles` : `${intensity.value}%`;
     });
-    const entry = { mapping, meter: row.querySelector('meter')! };
+    const entry = {
+      mapping,
+      meter: row.querySelector('meter')!,
+      refresh() {
+        source.value = mapping.source;
+        target.value = mapping.target;
+        configureIntensity();
+      },
+    };
     rows.push(entry);
     row.querySelector('button')!.addEventListener('click', () => {
       rows.splice(rows.indexOf(entry), 1);
@@ -67,9 +76,31 @@ export function createModulationPanel() {
   addButton.addEventListener('click', () => {
     addRow({ source: 'sub', target: 'vortexStrength', intensity: 0 });
   });
+  randomButton.addEventListener('click', () => {
+    const targets: Mapping['target'][] = [...visualTargets.map(target => target.id), 'spawnParticles'];
+    for (const row of rows) {
+      const target = targets[Math.floor(Math.random() * targets.length)];
+      row.mapping.target = target;
+      row.mapping.source = target === 'spawnParticles' ? 'transient'
+        : audioSources[Math.floor(Math.random() * audioSources.length)].id;
+      // Avoid zero-intensity routes; spawning still uses whole counts from 1–10.
+      const steps = target === 'spawnParticles' ? 10 : 100;
+      row.mapping.intensity = (1 + Math.floor(Math.random() * steps)) / steps;
+      row.refresh();
+    }
+  });
   addRow({ source: 'transient', target: 'repulsionStrength', intensity: 0.35 });
 
   return {
+    getPreset() {
+      return { enabled: enabled.checked, rows: rows.map(row => ({ ...row.mapping })) };
+    },
+    loadPreset(preset: { enabled: boolean; rows: Mapping[] }) {
+      rows.length = 0;
+      list.replaceChildren();
+      for (const mapping of preset.rows) addRow({ ...mapping });
+      enabled.checked = preset.enabled;
+    },
     read(signals: AudioSignals): Mapping[] {
       for (const row of rows) row.meter.value = signals[row.mapping.source];
       return enabled.checked ? rows.map(row => row.mapping) : [];

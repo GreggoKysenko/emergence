@@ -1,0 +1,88 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { appearance } from '../appearance.config.ts';
+import { parsePreset } from '../src/presets.ts';
+
+const schema = {
+  appearance: structuredClone(appearance),
+  controls: {
+    'vortex-count': { min: 1, max: 8, step: 1 },
+    'onset-threshold': { min: 0.25, max: 4, step: 0.05 },
+  },
+  sources: ['sub', 'transient'],
+  targets: ['vortexStrength', 'spawnParticles'],
+};
+const preset = () => ({
+  version: 1, name: 'Night garden', appearance: structuredClone(appearance),
+  controls: { 'vortex-count': 4, 'onset-threshold': 1.25 },
+  modulation: {
+    enabled: false,
+    rows: [
+      { source: 'sub', target: 'vortexStrength', intensity: 0.37 },
+      { source: 'transient', target: 'spawnParticles', intensity: 0.6 },
+    ],
+  },
+});
+
+test('JSON round-trip preserves appearance, controls, disabled mappings and spawn amounts', () => {
+  const saved = preset();
+  saved.appearance.layers.core = false;
+  saved.appearance.colors.sparse = [10, 20, 30];
+  assert.deepEqual(parsePreset(JSON.stringify(saved), schema), saved);
+});
+
+test('empty mapping sets can be restored', () => {
+  const saved = preset();
+  saved.modulation.rows = [];
+  assert.deepEqual(parsePreset(JSON.stringify(saved), schema).modulation.rows, []);
+});
+
+test('invalid JSON, versions, missing settings and non-finite numbers are rejected', () => {
+  assert.throws(() => parsePreset('{', schema));
+  assert.throws(() => parsePreset(JSON.stringify({ ...preset(), version: 2 }), schema));
+  assert.throws(() => parsePreset(JSON.stringify({ ...preset(), appearance: {} }), schema));
+  const bad = preset();
+  bad.appearance.size.scale = Infinity;
+  assert.throws(() => parsePreset(JSON.stringify(bad), schema));
+});
+
+test('controls must stay within their ranges and discrete steps', () => {
+  for (const count of [0, 9, 2.5]) {
+    const bad = preset();
+    bad.controls['vortex-count'] = count;
+    assert.throws(() => parsePreset(JSON.stringify(bad), schema));
+  }
+});
+
+test('invalid routes and fractional particle births are rejected', () => {
+  for (const changes of [
+    { source: 'unknown' }, { target: 'unknown' }, { intensity: 1.1 },
+    { source: 'sub' }, { intensity: 0.65 },
+  ]) {
+    const bad = preset();
+    Object.assign(bad.modulation.rows[1], changes);
+    assert.throws(() => parsePreset(JSON.stringify(bad), schema));
+  }
+});
+
+test('validation does not mutate live config and strips unrecognized properties', () => {
+  const original = structuredClone(appearance);
+  const saved = preset();
+  Object.assign(saved.appearance, { extra: 999 });
+  const parsed = parsePreset(JSON.stringify(saved), schema);
+  assert.equal('extra' in parsed.appearance, false);
+  assert.deepEqual(appearance, original);
+});
+
+test('unsafe appearance values are rejected before loading', () => {
+  for (const mutate of [
+    (value: ReturnType<typeof preset>) => { value.appearance.concentration.radius = 0; },
+    (value: ReturnType<typeof preset>) => { value.appearance.colors.dense = [256, 0, 0]; },
+    (value: ReturnType<typeof preset>) => { value.appearance.threads.count = 2.5; },
+    (value: ReturnType<typeof preset>) => { value.appearance.ribbon.surfaceOpacity = 2; },
+  ]) {
+    const bad = preset();
+    mutate(bad);
+    assert.throws(() => parsePreset(JSON.stringify(bad), schema));
+  }
+});

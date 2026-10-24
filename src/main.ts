@@ -1,6 +1,9 @@
 import p5 from "p5";
+import { appearance } from "../appearance.config";
+import { createAppearancePanel } from "./appearance-panel";
+import { createPresetPanel } from "./preset-panel";
 import type { Particle } from "./particle";
-import { recordParticlePosition, updateParticle } from "./particle";
+import { createParticleTraits, recordParticlePosition, updateParticle } from "./particle";
 import { moveVortex, vortexForce } from "./vortex";
 import type { Vortex } from "./vortex";
 import { repulsionForces } from "./repulsion";
@@ -16,6 +19,8 @@ import { drawParticle, particleConcentrations } from "./particle-renderer";
 const audio = createAudioInput();
 const modulation = createModulationPanel();
 const parameterFeedback = createParameterFeedback();
+const appearancePanel = createAppearancePanel();
+createPresetPanel(modulation, appearancePanel);
 
 new p5((sketch: p5) => {
   const particles: Particle[] = [];
@@ -110,6 +115,7 @@ new p5((sketch: p5) => {
         vx: Math.cos(angle) * speed,
         vy: Math.sin(angle) * speed,
         radius,
+        traits: createParticleTraits(() => sketch.random()),
         history: [],
         bornAt: now,
         expiresAt: now + sketch.random(28, 40),
@@ -181,7 +187,7 @@ new p5((sketch: p5) => {
       vortex.strength = parameters.vortexStrength;
     }
 
-    sketch.background(10);
+    sketch.background(appearance.background);
     sketch.noStroke();
     sketch.fill(255);
 
@@ -207,13 +213,13 @@ new p5((sketch: p5) => {
     );
     const forces = particles.map((particle, i) => {
       const force = {
-        x: repulsions[i].x + attractions[i].x,
-        y: repulsions[i].y + attractions[i].y,
+        x: repulsions[i].x * particle.traits.repulsion + attractions[i].x * particle.traits.attraction,
+        y: repulsions[i].y * particle.traits.repulsion + attractions[i].y * particle.traits.attraction,
       };
       for (const vortex of vortices) {
         const vortexPush = vortexForce(particle.x, particle.y, vortex);
-        force.x += vortexPush.x;
-        force.y += vortexPush.y;
+        force.x += vortexPush.x * particle.traits.vortexSensitivity;
+        force.y += vortexPush.y * particle.traits.vortexSensitivity;
       }
       return force;
     });

@@ -37,7 +37,15 @@
       <label><input id="show-vortex" type="checkbox" /> Show vortex</label>
       <label><input id="show-audio" type="checkbox" checked aria-controls="audio-section" /> Show audio</label>
       <label><input id="show-modulation" type="checkbox" checked aria-controls="modulation-section" /> Modulation</label>
+      <label><input id="show-appearance" type="checkbox" aria-controls="appearance-section" /> Appearance</label>
       <small id="particle-count">Particles: 0 / 300</small>
+      <div class="preset-controls">
+        <input id="preset-name" type="text" placeholder="Preset name" aria-label="Preset name" maxlength="100" />
+        <button id="save-preset" type="button">Save JSON</button>
+        <button id="load-preset" type="button">Load JSON</button>
+        <input id="preset-file" type="file" accept=".json,application/json" hidden />
+        <small id="preset-status" role="status"></small>
+      </div>
     </div>
     <section id="audio-section" class="audio-controls" aria-label="Audio analysis">
       <div class="audio-toolbar">
@@ -89,6 +97,7 @@
     <section id="modulation-section" class="modulation-panel" aria-label="Audio modulation matrix">
       <div class="modulation-heading">
         <h2>Modulation</h2>
+        <button id="random-mappings" type="button" title="Randomize sources, targets, and intensities for the existing rows">Random</button>
         <label><input id="enable-modulation" type="checkbox" checked /> Enable mappings</label>
       </div>
       <div class="mapping-table-wrap">
@@ -101,6 +110,11 @@
       <p class="analysis-note">Adds to your visual sliders. Intensity is a percentage of the target’s range; totals stay within its limits.</p>
       <p class="analysis-note">Transients give a brief pulse (~200 ms). The onset threshold controls which events trigger it.</p>
       <p class="analysis-note">Spawn particles: intensity sets 0–10 births per transient, at the canvas center. Total population is capped at 300.</p>
+    </section>
+    <section id="appearance-section" class="appearance-panel" aria-label="Appearance settings" hidden>
+      <h2>Appearance</h2>
+      <p class="analysis-note">Changes apply live. Refresh restores defaults from appearance.config.ts.</p>
+      <div id="appearance-settings"></div>
     </section>
     <script type="module" src="/src/main.ts"></script>
   </body>

@@ -1,0 +1,89 @@
+import type { appearance } from '../appearance.config';
+import type { Mapping } from './modulation';
+
+export type Preset = {
+  version: 1;
+  name: string;
+  appearance: typeof appearance;
+  controls: Record<string, number>;
+  modulation: { enabled: boolean; rows: Mapping[] };
+};
+
+type ControlRange = { min: number; max: number; step: number };
+export type PresetSchema = {
+  appearance: typeof appearance;
+  controls: Record<string, ControlRange>;
+  sources: readonly string[];
+  targets: readonly string[];
+};
+
+function record(value: unknown, path: string): Record<string, unknown> {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error(`Missing or invalid ${path}.`);
+  return value as Record<string, unknown>;
+}
+
+// Copy only known settings, validating everything before any live state changes.
+function copyShape(value: unknown, template: unknown, path: string): unknown {
+  if (typeof template === 'number') {
+    if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) throw new Error(`Invalid ${path}.`);
+    return value;
+  }
+  if (typeof template === 'boolean') {
+    if (typeof value !== 'boolean') throw new Error(`Invalid ${path}.`);
+    return value;
+  }
+  if (Array.isArray(template)) {
+    if (!Array.isArray(value) || value.length !== template.length) throw new Error(`Invalid ${path}.`);
+    return template.map((item, i) => copyShape(value[i], item, `${path}[${i}]`));
+  }
+  const input = record(value, path);
+  return Object.fromEntries(Object.entries(record(template, path)).map(([key, item]) => [
+    key, copyShape(input[key], item, `${path}.${key}`),
+  ]));
+}
+
+export function parsePreset(text: string, schema: PresetSchema): Preset {
+  const input = record(JSON.parse(text), 'preset');
+  if (input.version !== 1) throw new Error('Unsupported preset version. Expected version 1.');
+  if (typeof input.name !== 'string' || !input.name.trim()) throw new Error('Preset needs a name.');
+  const settings = copyShape(input.appearance, schema.appearance, 'appearance') as typeof appearance;
+  if (settings.background > 255 || Object.values(settings.colors).some(color => color.some(channel => channel > 255))) {
+    throw new Error('Color channels must be between 0 and 255.');
+  }
+  if (settings.concentration.radius <= 0 || settings.concentration.denseNeighborWeight <= 0
+    || settings.ribbon.referenceSpeed <= 0 || settings.size.scale <= 0
+    || !Number.isInteger(settings.threads.count) || settings.threads.count < 1) {
+    throw new Error('Invalid size, concentration, speed, or strand count.');
+  }
+  const opacities = [settings.brightness.minimum, settings.brightness.maximum,
+    settings.glow.outerOpacity, settings.glow.innerOpacity, settings.ribbon.surfaceOpacity,
+    settings.threads.coreOpacity, settings.threads.filamentOpacity];
+  if (opacities.some(value => value > 1)) throw new Error('Brightness and opacity must be between 0 and 1.');
+
+  const controls = record(input.controls, 'controls');
+  const cleanControls: Record<string, number> = {};
+  for (const [id, range] of Object.entries(schema.controls)) {
+    const value = controls[id];
+    if (typeof value !== 'number' || !Number.isFinite(value) || value < range.min || value > range.max
+      || Math.abs((value - range.min) / range.step - Math.round((value - range.min) / range.step)) > 0.00001) {
+      throw new Error(`Invalid control: ${id}.`);
+    }
+    cleanControls[id] = value;
+  }
+  const modulation = record(input.modulation, 'modulation');
+  if (typeof modulation.enabled !== 'boolean' || !Array.isArray(modulation.rows)) throw new Error('Invalid modulation settings.');
+  const rows = modulation.rows.map((value, i): Mapping => {
+    const row = record(value, `mapping ${i + 1}`);
+    if (typeof row.source !== 'string' || !schema.sources.includes(row.source)
+      || typeof row.target !== 'string' || !schema.targets.includes(row.target)
+      || typeof row.intensity !== 'number' || !Number.isFinite(row.intensity)
+      || row.intensity < 0 || row.intensity > 1) throw new Error(`Invalid mapping ${i + 1}.`);
+    if (row.target === 'spawnParticles' && row.source !== 'transient') throw new Error('Spawning requires a transient source.');
+    const steps = row.target === 'spawnParticles' ? 10 : 100;
+    if (Math.abs(row.intensity * steps - Math.round(row.intensity * steps)) > 0.00001) {
+      throw new Error(`Mapping ${i + 1} intensity does not match its control increments.`);
+    }
+    return { source: row.source as Mapping['source'], target: row.target as Mapping['target'], intensity: row.intensity };
+  });
+  return { version: 1, name: input.name.trim(), appearance: settings, controls: cleanControls, modulation: { enabled: modulation.enabled, rows } };
+}

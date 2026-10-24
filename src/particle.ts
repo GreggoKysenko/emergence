@@ -1,3 +1,18 @@
+export type ParticleTraits = {
+  attraction: number;
+  repulsion: number;
+  vortexSensitivity: number;
+};
+
+export function createParticleTraits(random = Math.random): ParticleTraits {
+  // Independent multipliers sampled once at birth: 1 = normal, 0.8–1.2 = ±20%.
+  return {
+    attraction: 0.8 + random() * 0.4,
+    repulsion: 0.8 + random() * 0.4,
+    vortexSensitivity: 0.8 + random() * 0.4,
+  };
+}
+
 export type Particle = {
   id: number;
   x: number;
@@ -5,7 +20,8 @@ export type Particle = {
   vx: number;
   vy: number;
   radius: number;
-  history: { x: number; y: number }[];
+  traits: Readonly<ParticleTraits>;
+  history: { x: number; y: number; speed: number }[];
   bornAt: number;
   expiresAt: number; // Expiration time in seconds, using performance.now().
   reproduceAfter: number; // Earliest time this particle can reproduce.
@@ -16,7 +32,11 @@ export function recordParticlePosition(
   maxPositions: number,
 ): void {
   // Store a fresh object so old positions do not change when the particle moves.
-  particle.history.push({ x: particle.x, y: particle.y });
+  particle.history.push({
+    x: particle.x,
+    y: particle.y,
+    speed: Math.hypot(particle.vx, particle.vy),
+  });
   while (particle.history.length > maxPositions) particle.history.shift();
 }
 
