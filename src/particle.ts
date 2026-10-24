@@ -1,10 +1,24 @@
 export type Particle = {
+  id: number;
   x: number;
   y: number;
   vx: number;
   vy: number;
   radius: number;
+  history: { x: number; y: number }[];
+  bornAt: number;
+  expiresAt: number; // Expiration time in seconds, using performance.now().
+  reproduceAfter: number; // Earliest time this particle can reproduce.
 };
+
+export function recordParticlePosition(
+  particle: Particle,
+  maxPositions: number,
+): void {
+  // Store a fresh object so old positions do not change when the particle moves.
+  particle.history.push({ x: particle.x, y: particle.y });
+  while (particle.history.length > maxPositions) particle.history.shift();
+}
 
 export function updateParticle(
   particle: Particle,
@@ -16,27 +30,33 @@ export function updateParticle(
   // A wide cushion turns particles gradually instead of reflecting velocity.
   const marginX = Math.min(180, width / 4);
   const marginY = Math.min(180, height / 4);
-  const edgeX = 4 * (
-    Math.max(0, marginX + particle.radius - particle.x)
-    - Math.max(0, particle.x - (width - marginX - particle.radius))
-  );
-  const edgeY = 4 * (
-    Math.max(0, marginY + particle.radius - particle.y)
-    - Math.max(0, particle.y - (height - marginY - particle.radius))
-  );
+  const edgeX =
+    4 *
+    (Math.max(0, marginX + particle.radius - particle.x) -
+      Math.max(0, particle.x - (width - marginX - particle.radius)));
+  const edgeY =
+    4 *
+    (Math.max(0, marginY + particle.radius - particle.y) -
+      Math.max(0, particle.y - (height - marginY - particle.radius)));
 
   // Damp motion perpendicular to each wall, leaving motion along it alone.
   // Fade damping in across the cushion so entry does not cause a sudden brake.
-  const cushionX = Math.min(1, Math.max(
-    0,
-    (marginX + particle.radius - particle.x) / marginX,
-    (particle.x - (width - marginX - particle.radius)) / marginX,
-  ));
-  const cushionY = Math.min(1, Math.max(
-    0,
-    (marginY + particle.radius - particle.y) / marginY,
-    (particle.y - (height - marginY - particle.radius)) / marginY,
-  ));
+  const cushionX = Math.min(
+    1,
+    Math.max(
+      0,
+      (marginX + particle.radius - particle.x) / marginX,
+      (particle.x - (width - marginX - particle.radius)) / marginX,
+    ),
+  );
+  const cushionY = Math.min(
+    1,
+    Math.max(
+      0,
+      (marginY + particle.radius - particle.y) / marginY,
+      (particle.y - (height - marginY - particle.radius)) / marginY,
+    ),
+  );
 
   // With mass = 1, the sum of forces is acceleration.
   particle.vx += (force.x + edgeX) * deltaSeconds;

@@ -1,86 +1,240 @@
-import p5 from 'p5';
-import type { Particle } from './particle';
-import { updateParticle } from './particle';
-import { moveVortex, vortexForce } from './vortex';
-import type { Vortex } from './vortex';
-import { repulsionForces } from './repulsion';
-import './style.css';
+import p5 from "p5";
+import type { Particle } from "./particle";
+import { recordParticlePosition, updateParticle } from "./particle";
+import { moveVortex, vortexForce } from "./vortex";
+import type { Vortex } from "./vortex";
+import { repulsionForces } from "./repulsion";
+import { attractionForces } from "./attraction";
+import "./style.css";
+import { createAudioInput } from "./audio";
+import { applyMappings, audioSignals, transientSpawnCount } from "./modulation";
+import { createModulationPanel } from "./modulation-panel";
+import { createParameterFeedback } from "./parameter-feedback";
+import { createLifeRules, lifeSettings } from "./life";
+import { drawParticle, particleConcentrations } from "./particle-renderer";
+
+const audio = createAudioInput();
+const modulation = createModulationPanel();
+const parameterFeedback = createParameterFeedback();
 
 new p5((sketch: p5) => {
   const particles: Particle[] = [];
-  const vortex: Vortex = { x: 0, y: 0, strength: 80, radius: 1 };
+  const life = createLifeRules();
+  let nextParticleId = 0;
+  const maxParticles = 300;
+  const particleCount = document.querySelector<HTMLElement>("#particle-count")!;
+  const trailSlider = document.querySelector<HTMLInputElement>("#trail-length")!;
+  const trailValue = document.querySelector<HTMLOutputElement>("#trail-length-value")!;
+  trailSlider.addEventListener("input", () => {
+    trailValue.value = trailSlider.value;
+  });
+  const vortexPool: Vortex[] = [
+    {
+      x: 0, y: 0, strength: 80, radius: 1, rotation: 1, phase: 0,
+      homeX: 0.3, driftX: 0.12, driftY: 0.09,
+    },
+    {
+      x: 0, y: 0, strength: 80, radius: 1, rotation: -1, phase: Math.PI / 2,
+      homeX: 0.7, driftX: 0.07, driftY: 0.13,
+    },
+    ...Array.from({ length: 6 }, (_, offset): Vortex => {
+      const i = offset + 2;
+      return {
+        x: 0, y: 0, strength: 80, radius: 1,
+        rotation: i % 2 === 0 ? 1 : -1,
+        phase: i * 2.399,
+        homeX: 0.18 + ((i * 0.618) % 1) * 0.64,
+        driftX: 0.06 + i * 0.013,
+        driftY: 0.08 + i * 0.011,
+      };
+    }),
+  ];
+  const vortexCountSlider = document.querySelector<HTMLInputElement>("#vortex-count")!;
+  const vortexCountValue = document.querySelector<HTMLOutputElement>("#vortex-count-value")!;
+  vortexCountSlider.addEventListener("input", () => {
+    vortexCountValue.value = vortexCountSlider.value;
+  });
   let simulationTime = 0;
-  const strengthSlider = document.querySelector<HTMLInputElement>('#vortex-strength')!;
-  const strengthValue = document.querySelector<HTMLOutputElement>('#vortex-value')!;
-  const showVortex = document.querySelector<HTMLInputElement>('#show-vortex')!;
-  const radiusSlider = document.querySelector<HTMLInputElement>('#interaction-radius')!;
-  const radiusValue = document.querySelector<HTMLOutputElement>('#interaction-radius-value')!;
-  const repulsionSlider = document.querySelector<HTMLInputElement>('#repulsion-strength')!;
-  const repulsionValue = document.querySelector<HTMLOutputElement>('#repulsion-strength-value')!;
+  const strengthSlider =
+    document.querySelector<HTMLInputElement>("#vortex-strength")!;
+  const strengthValue =
+    document.querySelector<HTMLOutputElement>("#vortex-value")!;
+  const showVortex = document.querySelector<HTMLInputElement>("#show-vortex")!;
+  const radiusSlider = document.querySelector<HTMLInputElement>(
+    "#interaction-radius",
+  )!;
+  const radiusValue = document.querySelector<HTMLOutputElement>(
+    "#interaction-radius-value",
+  )!;
+  const repulsionSlider = document.querySelector<HTMLInputElement>(
+    "#repulsion-strength",
+  )!;
+  const repulsionValue = document.querySelector<HTMLOutputElement>(
+    "#repulsion-strength-value",
+  )!;
 
-  radiusSlider.addEventListener('input', () => {
+  const attractionRadiusSlider = document.querySelector<HTMLInputElement>("#attraction-radius")!;
+  const attractionRadiusValue = document.querySelector<HTMLOutputElement>("#attraction-radius-value")!;
+  const attractionSlider = document.querySelector<HTMLInputElement>("#attraction-strength")!;
+  const attractionValue = document.querySelector<HTMLOutputElement>("#attraction-strength-value")!;
+
+  attractionRadiusSlider.addEventListener("input", () => {
+    attractionRadiusValue.value = attractionRadiusSlider.value;
+  });
+  attractionSlider.addEventListener("input", () => {
+    attractionValue.value = attractionSlider.value;
+  });
+
+  radiusSlider.addEventListener("input", () => {
     radiusValue.value = radiusSlider.value;
   });
-  repulsionSlider.addEventListener('input', () => {
+  repulsionSlider.addEventListener("input", () => {
     repulsionValue.value = repulsionSlider.value;
   });
 
-  strengthSlider.addEventListener('input', () => {
+  strengthSlider.addEventListener("input", () => {
     strengthValue.value = strengthSlider.value;
   });
+
+  function createParticle(x: number, y: number) {
+      if (particles.length >= maxParticles) return;
+      const speed = 140; // Pixels per second.
+      const radius = sketch.random(2.7, 3.3);
+      const angle = sketch.random(sketch.TWO_PI);
+      const now = performance.now() / 1000;
+
+      particles.push({
+        id: nextParticleId++,
+        x: sketch.constrain(x, radius, sketch.width - radius),
+        y: sketch.constrain(y, radius, sketch.height - radius),
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        radius,
+        history: [],
+        bornAt: now,
+        expiresAt: now + sketch.random(28, 40),
+        reproduceAfter: now + lifeSettings.newbornCooldown,
+      });
+      particleCount.textContent = `Particles: ${particles.length} / ${maxParticles}`;
+  }
 
   sketch.setup = () => {
     const canvas = sketch.createCanvas(sketch.windowWidth, sketch.windowHeight);
 
     canvas.mouseClicked(() => {
-      const speed = 140; // Pixels per second.
-      const radius = sketch.random(2.7, 3.3);
-      const angle = sketch.random(sketch.TWO_PI);
-
-      particles.push({
-        x: sketch.constrain(sketch.mouseX, radius, sketch.width - radius),
-        y: sketch.constrain(sketch.mouseY, radius, sketch.height - radius),
-        vx: Math.cos(angle) * speed,
-        vy: Math.sin(angle) * speed,
-        radius,
-      });
+      createParticle(sketch.mouseX, sketch.mouseY);
     });
   };
 
   sketch.draw = () => {
+    const now = performance.now() / 1000;
+    // Remove expired particles before spawning, freeing their population slots.
+    // Walk backward so removing an entry does not skip the next one.
+    for (let i = particles.length - 1; i >= 0; i--) {
+      if (now >= particles[i].expiresAt) particles.splice(i, 1);
+    }
+    particleCount.textContent = `Particles: ${particles.length} / ${maxParticles}`;
+
     // Avoid a large jump when returning to an inactive browser tab.
     const deltaSeconds = Math.min(sketch.deltaTime / 1000, 0.05);
     simulationTime += deltaSeconds;
-    moveVortex(vortex, simulationTime, sketch.width, sketch.height);
-    vortex.strength = Number(strengthSlider.value);
+    const vortices = vortexPool.slice(0, Number(vortexCountSlider.value));
+    for (const vortex of vortices) {
+      moveVortex(vortex, simulationTime, sketch.width, sketch.height);
+    }
+    const audioFrame = audio.read();
+    const signals = audioSignals(audioFrame.features, audioFrame.transient);
+    const mappings = modulation.read(signals);
+    const births = transientSpawnCount(mappings);
+    for (let event = 0; event < audioFrame.onsets; event++) {
+      for (let i = 0; i < births; i++) {
+        createParticle(sketch.width / 2, sketch.height / 2);
+      }
+    }
+
+    // Spontaneous births slow as population approaches 100, then stop.
+    const spontaneousBirthThreshold = 100;
+    const spontaneousBirthRate = 4; // Maximum expected births per second.
+    if (particles.length < spontaneousBirthThreshold) {
+      const rate = spontaneousBirthRate * (1 - particles.length / spontaneousBirthThreshold);
+      // Convert a per-second rate to a frame-rate-independent probability.
+      const chance = 1 - Math.exp(-rate * deltaSeconds);
+      if (particles.length === 0 || sketch.random() < chance) {
+        createParticle(sketch.random(sketch.width), sketch.random(sketch.height));
+      }
+    }
+
+    for (const birth of life.update(particles, now, maxParticles)) {
+      createParticle(birth.x, birth.y);
+    }
+
+    const parameters = applyMappings({
+      vortexStrength: Number(strengthSlider.value),
+      interactionRadius: Number(radiusSlider.value),
+      repulsionStrength: Number(repulsionSlider.value),
+      attractionRadius: Number(attractionRadiusSlider.value),
+      attractionStrength: Number(attractionSlider.value),
+      trailLength: Number(trailSlider.value),
+    }, signals, mappings);
+    parameterFeedback.render(parameters);
+    for (const vortex of vortices) {
+      vortex.strength = parameters.vortexStrength;
+    }
 
     sketch.background(10);
     sketch.noStroke();
     sketch.fill(255);
 
     if (showVortex.checked) {
-      drawVortex(vortex);
+      for (const vortex of vortices) {
+        drawVortex(vortex);
+      }
     }
 
     sketch.noStroke();
     sketch.fill(255);
     // Sample every neighbor from the same frame before moving any particles.
     const repulsions = repulsionForces(
-      particles, Number(radiusSlider.value), Number(repulsionSlider.value),
+      particles,
+      parameters.interactionRadius,
+      parameters.repulsionStrength,
+    );
+    const attractions = attractionForces(
+      particles,
+      parameters.interactionRadius,
+      parameters.attractionRadius,
+      parameters.attractionStrength,
     );
     const forces = particles.map((particle, i) => {
-      const vortexPush = vortexForce(particle.x, particle.y, vortex);
-      return {
-        x: vortexPush.x + repulsions[i].x,
-        y: vortexPush.y + repulsions[i].y,
+      const force = {
+        x: repulsions[i].x + attractions[i].x,
+        y: repulsions[i].y + attractions[i].y,
       };
+      for (const vortex of vortices) {
+        const vortexPush = vortexForce(particle.x, particle.y, vortex);
+        force.x += vortexPush.x;
+        force.y += vortexPush.y;
+      }
+      return force;
     });
 
     particles.forEach((particle, i) => {
       const force = forces[i];
-      updateParticle(particle, deltaSeconds, sketch.width, sketch.height, force);
-      sketch.circle(particle.x, particle.y, particle.radius * 2);
+      updateParticle(
+        particle,
+        deltaSeconds,
+        sketch.width,
+        sketch.height,
+        force,
+      );
+      recordParticlePosition(particle, parameters.trailLength);
     });
+
+    const concentrations = particleConcentrations(particles);
+    particles.forEach((particle, i) => {
+      drawParticle(sketch, particle, now, concentrations[i]);
+    });
+
   };
 
   function drawVortex(vortex: Vortex): void {

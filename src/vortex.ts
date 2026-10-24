@@ -3,12 +3,17 @@ export type Vortex = {
   y: number;
   strength: number;
   radius: number;
+  rotation: 1 | -1; // Canvas coordinates: 1 clockwise, -1 counterclockwise.
+  phase: number; // Offset the drift so vortices do not share a center.
+  homeX: number; // Horizontal home position as a fraction of canvas width.
+  driftX: number; // Horizontal drift frequency in radians per second.
+  driftY: number; // Vertical drift frequency in radians per second.
 };
 
 export function moveVortex(vortex: Vortex, time: number, width: number, height: number): void {
-  // Slow, smooth drift within the middle of the canvas. Time is in seconds.
-  vortex.x = width * (0.5 + 0.22 * Math.sin(time * 0.12));
-  vortex.y = height * (0.5 + 0.22 * Math.sin(time * 0.09));
+  // Each center drifts within its own region. Time is in seconds.
+  vortex.x = width * (vortex.homeX + 0.15 * Math.sin(time * vortex.driftX + vortex.phase));
+  vortex.y = height * (0.5 + 0.18 * Math.sin(time * vortex.driftY + vortex.phase));
   vortex.radius = Math.min(width, height) * 0.45;
 }
 
@@ -22,7 +27,7 @@ export function vortexForce(x: number, y: number, vortex: Vortex) {
 
   // Combine inward pull (-dx, -dy) with sideways circulation (-dy, dx).
   return {
-    x: ((-1.2 * dx - 0.85 * dy) / distance) * strength,
-    y: ((-1.2 * dy + 0.85 * dx) / distance) * strength,
+    x: ((-1.2 * dx - 0.85 * dy * vortex.rotation) / distance) * strength,
+    y: ((-1.2 * dy + 0.85 * dx * vortex.rotation) / distance) * strength,
   };
 }
