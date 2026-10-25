@@ -89,6 +89,53 @@ export function createAppearancePanel() {
     }
   }
 
+  const breathing = group('Spatial Breathing');
+  const breathingLabel = document.createElement('label');
+  const breathingToggle = document.createElement('input');
+  breathingToggle.type = 'checkbox';
+  breathingToggle.checked = appearance.spatialBreathing.enabled;
+  breathingToggle.addEventListener('change', () => { appearance.spatialBreathing.enabled = breathingToggle.checked; });
+  refreshers.push(() => { breathingToggle.checked = appearance.spatialBreathing.enabled; });
+  breathingLabel.append(breathingToggle, ' Enabled');
+  breathing.append(breathingLabel);
+  const breathingFields: [keyof Omit<typeof appearance.spatialBreathing, 'enabled'>, string, number, number, number][] = [
+    ['strength', 'Strength × (0 = bypass)', 0, 2, 0.01],
+    ['radius', 'Radius / short side', 0.15, 2, 0.01],
+    ['ambientRate', 'Ambient rate (Hz)', 0, 0.2, 0.001],
+    ['ambientAmount', 'Ambient amount', 0, 1, 0.01],
+    ['bassReactivity', 'Bass reactivity', 0, 1, 0.01],
+    ['attack', 'Attack (seconds)', 0.01, 2, 0.01],
+    ['release', 'Release (seconds)', 0.05, 5, 0.05],
+  ];
+  for (const [key, label, min, max, step] of breathingFields) {
+    numberControl(breathing, label, () => appearance.spatialBreathing[key],
+      value => { appearance.spatialBreathing[key] = value; }, min, max, step);
+  }
+  const exaggerate = document.createElement('button');
+  exaggerate.type = 'button';
+  exaggerate.textContent = 'Exaggerate for preview';
+  exaggerate.addEventListener('click', () => {
+    Object.assign(appearance.spatialBreathing, { enabled: true, strength: 2, ambientAmount: 1, ambientRate: 0.1 });
+    refreshers.forEach(refresh => refresh());
+  });
+  const subtle = document.createElement('button');
+  subtle.type = 'button';
+  subtle.textContent = 'Subtle defaults';
+  subtle.addEventListener('click', () => {
+    Object.assign(appearance.spatialBreathing, { enabled: true, strength: 0.35, radius: 0.65,
+      ambientRate: 0.045, ambientAmount: 0.65,
+      bassReactivity: 0.5, attack: 0.08, release: 0.9 });
+    refreshers.forEach(refresh => refresh());
+  });
+  const opticalStatus = document.createElement('p');
+  opticalStatus.id = 'optical-status';
+  opticalStatus.className = 'analysis-note';
+  opticalStatus.setAttribute('role', 'status');
+  const breathingNote = document.createElement('p');
+  breathingNote.className = 'analysis-note';
+  breathingNote.textContent = 'Render-only pressure fields follow every active vortex, even when vortex guides are hidden. Ambient breathing works without audio; Sub / Kick adds smoothed pressure. Toggle and parameter changes ease in. Strength 0 bypasses immediately.';
+  breathing.append(exaggerate, subtle, breathingNote, opticalStatus);
+
   numbers('Ribbon', appearance.ribbon, [
     ['minimumWidth', 'Minimum width ×', 0, 3, 0.05],
     ['maximumWidth', 'Maximum width ×', 0, 8, 0.05],
@@ -96,7 +143,7 @@ export function createAppearancePanel() {
     ['surfaceOpacity', 'Surface opacity', 0, 1, 0.005],
   ], true);
 
-  const palette = group('Colors and background');
+  const palette = group('Particle colors');
   for (const [key, text] of [['sparse', 'Sparse'], ['middle', 'Middle'], ['dense', 'Dense']] as const) {
     const label = document.createElement('label');
     label.className = 'appearance-color';
@@ -112,7 +159,47 @@ export function createAppearancePanel() {
     label.append(text, input);
     palette.append(label);
   }
-  numberControl(palette, 'Background', () => appearance.background, value => { appearance.background = value; }, 0, 255, 1);
+  const background = group('Background atmosphere', true);
+  const timeLabel = document.createElement('label');
+  const timeToggle = document.createElement('input');
+  timeToggle.type = 'checkbox';
+  timeToggle.checked = appearance.atmosphere.timeOfDay;
+  timeToggle.addEventListener('change', () => { appearance.atmosphere.timeOfDay = timeToggle.checked; });
+  refreshers.push(() => { timeToggle.checked = appearance.atmosphere.timeOfDay; });
+  timeLabel.append(timeToggle, ' Gradient follows time of day');
+  background.append(timeLabel);
+  const timeNote = document.createElement('p');
+  timeNote.className = 'analysis-note';
+  timeNote.textContent = 'Local clock: 25% gradient at midnight, 100% at noon. Intensity sets the maximum. Updates every minute.';
+  background.append(timeNote);
+  numberControl(background, 'Base gray level' , () => appearance.background, value => { appearance.background = value; }, 0, 32, 0.5);
+  numberControl(background, 'Gradient intensity', () => appearance.atmosphere.gradientIntensity, value => { appearance.atmosphere.gradientIntensity = value; }, 0, 20, 0.25);
+  numberControl(background, 'Gradient scale', () => appearance.atmosphere.gradientScale, value => { appearance.atmosphere.gradientScale = value; }, 0.3, 2, 0.05);
+  numberControl(background, 'Gradient center X', () => appearance.atmosphere.centerX, value => { appearance.atmosphere.centerX = value; }, 0, 1, 0.01);
+  numberControl(background, 'Gradient center Y', () => appearance.atmosphere.centerY, value => { appearance.atmosphere.centerY = value; }, 0, 1, 0.01);
+  numberControl(background, 'Grain intensity', () => appearance.atmosphere.noiseIntensity, value => { appearance.atmosphere.noiseIntensity = value; }, 0, 128, 0.1);
+
+  const grainPreview = document.createElement('button');
+  grainPreview.type = 'button';
+  grainPreview.textContent = 'High-contrast grain preview';
+  grainPreview.addEventListener('click', () => {
+    appearance.background = 18;
+    appearance.atmosphere.noiseIntensity = 80;
+    refreshers.forEach(refresh => refresh());
+  });
+  const restoreBackground = document.createElement('button');
+  restoreBackground.type = 'button';
+  restoreBackground.textContent = 'Restore subtle background';
+  restoreBackground.addEventListener('click', () => {
+    appearance.background = 5;
+    Object.assign(appearance.atmosphere, { timeOfDay: true, gradientIntensity: 4,
+      gradientScale: 0.9, centerX: 0.4, centerY: 0.3, noiseIntensity: 1.2 });
+    refreshers.forEach(refresh => refresh());
+  });
+  const grainNote = document.createElement('p');
+  grainNote.className = 'analysis-note';
+  grainNote.textContent = 'Preview grain stays fixed in space so its movement reveals the optical warp. Use Spatial Breathing → Exaggerate for preview for a stronger test.';
+  background.append(grainPreview, restoreBackground, grainNote);
 
   numbers('Brightness and fade', appearance.brightness, [
     ['minimum', 'Young / old brightness', 0, 1, 0.01],

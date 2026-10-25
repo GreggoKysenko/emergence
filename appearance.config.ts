@@ -1,7 +1,27 @@
 // Edit these values and save; Vite refreshes the browser.
 // These settings affect drawing, not movement, collisions, or lifetimes.
 export const appearance = {
-  background: 10, // Grayscale: 0 = black, 255 = white.
+  background: 18, // Grayscale: 0 = black, 255 = white.
+
+  spatialBreathing: {
+    enabled: true,
+    strength: 0.35, // 0–2; values above 1 exaggerate the optical field.
+    radius: 0.65, // Fraction of the viewport's shorter dimension.
+    ambientRate: 0.045, // Hz: approximately one breath every 22 seconds.
+    ambientAmount: 0.65,
+    bassReactivity: 0.5,
+    attack: 0.08, // Seconds, exponential time constant.
+    release: 0.9,
+  },
+
+  atmosphere: {
+    timeOfDay: true, // Local clock scales the gradient from 25% at midnight to 100% at noon.
+    gradientIntensity: 4, // Added grayscale levels at the soft gradient center.
+    gradientScale: 0.9, // Radius relative to the viewport.
+    centerX: 0.4, // Normalized viewport position, 0–1.
+    centerY: 0.3,
+    noiseIntensity: 80, // Bounded grain amplitude in grayscale levels.
+  },
 
   layers: {
     ribbon: true, // Translucent silhouette.

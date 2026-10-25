@@ -55,7 +55,7 @@ export function createPresetPanel(
       const preset = parsePreset(await selected.text(), schema);
       // Preserve nested object identities: appearance controls hold references to them.
       appearance.background = preset.appearance.background;
-      for (const key of ['layers', 'colors', 'concentration', 'brightness', 'size', 'glow', 'ribbon', 'threads'] as const) {
+      for (const key of ['atmosphere', 'spatialBreathing', 'layers', 'colors', 'concentration', 'brightness', 'size', 'glow', 'ribbon', 'threads'] as const) {
         Object.assign(appearance[key], preset.appearance[key]);
       }
       for (const input of controls) {

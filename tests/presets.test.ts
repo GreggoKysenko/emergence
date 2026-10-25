@@ -94,3 +94,19 @@ test('unsafe appearance values are rejected before loading', () => {
     assert.throws(() => parsePreset(JSON.stringify(bad), schema));
   }
 });
+
+test('presets predating Spatial Breathing retain their original scene', () => {
+  const saved = preset();
+  delete (saved.appearance as Partial<typeof appearance>).spatialBreathing;
+  const parsed = parsePreset(JSON.stringify(saved), schema);
+  assert.equal(parsed.appearance.spatialBreathing.enabled, false);
+  assert.equal(parsed.appearance.spatialBreathing.strength, appearance.spatialBreathing.strength);
+});
+
+test('unsafe optical fields are rejected before applying a preset', () => {
+  for (const [key, value] of [['radius', 0], ['strength', 3], ['attack', 0], ['release', 20]] as const) {
+    const saved = preset();
+    saved.appearance.spatialBreathing[key] = value;
+    assert.throws(() => parsePreset(JSON.stringify(saved), schema), /Spatial Breathing/);
+  }
+});

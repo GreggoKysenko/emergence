@@ -1,5 +1,7 @@
 import p5 from "p5";
 import { appearance } from "../appearance.config";
+import { createOpticalPipeline } from "./optical-pipeline";
+import { createBackgroundLayer } from "./background";
 import { createAppearancePanel } from "./appearance-panel";
 import { createPresetPanel } from "./preset-panel";
 import type { Particle } from "./particle";
@@ -17,11 +19,33 @@ import { createLifeRules, lifeSettings } from "./life";
 import { drawParticle, particleConcentrations } from "./particle-renderer";
 import { createBehavior, updateBehavior, behaviorResponse } from "./behavior";
 
+const fullscreenButton = document.querySelector<HTMLButtonElement>('#toggle-fullscreen')!;
+const fullscreenStatus = document.querySelector<HTMLElement>('#fullscreen-status')!;
+async function toggleFullscreen() {
+  try {
+    if (document.fullscreenElement) await document.exitFullscreen();
+    else await document.documentElement.requestFullscreen();
+    fullscreenStatus.textContent = '';
+  } catch {
+    fullscreenStatus.textContent = 'Fullscreen unavailable. Try your browser’s fullscreen command.';
+  }
+}
+fullscreenButton.addEventListener('click', () => { void toggleFullscreen(); });
+document.addEventListener('fullscreenchange', () => {
+  const active = !!document.fullscreenElement;
+  fullscreenButton.textContent = active ? 'Exit fullscreen (F)' : 'Enter fullscreen (F)';
+  fullscreenButton.setAttribute('aria-pressed', String(active));
+});
+
 // Keep panel preferences intact while temporarily hiding the entire interface.
 window.addEventListener('keydown', event => {
-  if (event.code !== 'KeyH' || event.repeat || event.ctrlKey || event.metaKey || event.altKey
+  if (!['KeyH', 'KeyF'].includes(event.code) || event.repeat || event.ctrlKey || event.metaKey || event.altKey
     || (event.target instanceof Element && event.target.closest('input, textarea, select, [contenteditable="true"]'))) return;
   event.preventDefault();
+  if (event.code === 'KeyF') {
+    void toggleFullscreen();
+    return;
+  }
   const hidden = document.body.classList.toggle('ui-hidden');
   if (hidden && document.activeElement instanceof HTMLElement) document.activeElement.blur();
 });
@@ -33,6 +57,10 @@ const appearancePanel = createAppearancePanel();
 createPresetPanel(modulation, appearancePanel);
 
 new p5((sketch: p5) => {
+  const background = createBackgroundLayer();
+  const optics = createOpticalPipeline();
+  const opticalStatus = document.querySelector<HTMLElement>('#optical-status')!;
+  opticalStatus.textContent = optics.available ? '' : 'Spatial Breathing requires WebGL; showing the original scene.';
   const particles: Particle[] = [];
   const life = createLifeRules();
   let nextParticleId = 0;
@@ -211,7 +239,7 @@ new p5((sketch: p5) => {
       vortex.strength = parameters.vortexStrength;
     }
 
-    sketch.background(appearance.background);
+    background.draw(sketch.drawingContext as CanvasRenderingContext2D, sketch.width, sketch.height);
     sketch.noStroke();
     sketch.fill(255);
 
@@ -270,6 +298,12 @@ new p5((sketch: p5) => {
     particles.forEach((particle, i) => {
       drawParticle(sketch, particle, now, concentrations[i]);
     });
+
+    optics.render(sketch.drawingContext as CanvasRenderingContext2D,
+      appearance.spatialBreathing, signals.sub, deltaSeconds,
+      vortices.map(vortex => ({ x: vortex.x / sketch.width, y: vortex.y / sketch.height })));
+    const status = optics.available ? '' : 'Spatial Breathing requires WebGL; showing the original scene.';
+    if (opticalStatus.textContent !== status) opticalStatus.textContent = status;
 
   };
 

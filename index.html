@@ -59,7 +59,9 @@
       <label><input id="show-audio" type="checkbox" checked aria-controls="audio-section" /> Show audio</label>
       <label><input id="show-modulation" type="checkbox" checked aria-controls="modulation-section" /> Modulation</label>
       <label><input id="show-appearance" type="checkbox" aria-controls="appearance-section" /> Appearance</label>
-      <small>Press H to hide / show all UI</small>
+      <button id="toggle-fullscreen" type="button" aria-pressed="false">Enter fullscreen (F)</button>
+      <small id="fullscreen-status" role="status"></small>
+      <small>H: hide / show UI · F: fullscreen · Esc: exit fullscreen</small>
       <small id="particle-count">Particles: 0 / 300</small>
       <div class="preset-controls">
         <input id="preset-name" type="text" placeholder="Preset name" aria-label="Preset name" maxlength="100" />

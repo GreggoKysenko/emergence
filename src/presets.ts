@@ -46,7 +46,27 @@ export function parsePreset(text: string, schema: PresetSchema): Preset {
   const input = record(JSON.parse(text), 'preset');
   if (input.version !== 1) throw new Error('Unsupported preset version. Expected version 1.');
   if (typeof input.name !== 'string' || !input.name.trim()) throw new Error('Preset needs a name.');
-  const settings = copyShape(input.appearance, schema.appearance, 'appearance') as typeof appearance;
+  const suppliedAppearance = record(input.appearance, 'appearance');
+  // Older presets predate the static atmosphere layer.
+  const settings = copyShape({ ...suppliedAppearance,
+    spatialBreathing: suppliedAppearance.spatialBreathing ?? { ...schema.appearance.spatialBreathing, enabled: false },
+    atmosphere: suppliedAppearance.atmosphere === undefined ? schema.appearance.atmosphere : {
+      timeOfDay: false,
+      ...record(suppliedAppearance.atmosphere, 'appearance.atmosphere'),
+    },
+  }, schema.appearance, 'appearance') as typeof appearance;
+  const breathing = settings.spatialBreathing;
+  if (breathing.strength > 2 || breathing.radius < 0.15 || breathing.radius > 2
+    || breathing.ambientRate > 0.2
+    || breathing.ambientAmount > 1 || breathing.bassReactivity > 1
+    || breathing.attack < 0.01 || breathing.attack > 2 || breathing.release < 0.05 || breathing.release > 5) {
+    throw new Error('Invalid Spatial Breathing settings.');
+  }
+  if (settings.atmosphere.gradientIntensity > 255 || settings.atmosphere.noiseIntensity > 255
+    || settings.atmosphere.gradientScale < 0.1 || settings.atmosphere.gradientScale > 10
+    || settings.atmosphere.centerX > 1 || settings.atmosphere.centerY > 1) {
+    throw new Error('Invalid background atmosphere settings.');
+  }
   if (settings.background > 255 || Object.values(settings.colors).some(color => color.some(channel => channel > 255))) {
     throw new Error('Color channels must be between 0 and 255.');
   }
