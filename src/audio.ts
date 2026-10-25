@@ -11,6 +11,10 @@ export function createAudioInput() {
   });
   const player = document.querySelector<HTMLAudioElement>('#audio-player')!;
   const fileInput = document.querySelector<HTMLInputElement>('#audio-file')!;
+  const sourceSelect = document.querySelector<HTMLSelectElement>('#audio-source')!;
+  const deviceSelect = document.querySelector<HTMLSelectElement>('#audio-device')!;
+  const connectButton = document.querySelector<HTMLButtonElement>('#audio-connect')!;
+  const disconnectButton = document.querySelector<HTMLButtonElement>('#audio-disconnect')!;
   const status = document.querySelector<HTMLElement>('#audio-status')!;
   const onsetThreshold = document.querySelector<HTMLInputElement>('#onset-threshold')!;
   const onsetThresholdValue = document.querySelector<HTMLOutputElement>('#onset-threshold-value')!;
@@ -28,6 +32,10 @@ export function createAudioInput() {
   let pendingOnsets = 0;
   let context: AudioContext | undefined;
   let analyser: AnalyserNode | undefined;
+  let fileSource: MediaElementAudioSourceNode | undefined;
+  let liveSource: MediaStreamAudioSourceNode | undefined;
+  let stream: MediaStream | undefined;
+  let connectionRequest = 0;
   let spectrum = new Float32Array(0);
   let waveform = new Float32Array(0);
   let fileUrl: string | undefined;
@@ -44,7 +52,7 @@ export function createAudioInput() {
     lastTime = undefined;
   }
 
-  // One graph, reused for every selected file. Modulation reads its measurements.
+  // Reuse the analyser for both file playback and live capture.
   async function enableAudio() {
     if (!context) {
       context = new AudioContext();
@@ -55,12 +63,105 @@ export function createAudioInput() {
       spectrum = new Float32Array(analyser.frequencyBinCount);
       spectrum.fill(-Infinity);
       waveform = new Float32Array(analyser.fftSize);
-      const source = context.createMediaElementSource(player);
-      source.connect(analyser);
-      analyser.connect(context.destination);
+      fileSource = context.createMediaElementSource(player);
+      fileSource.connect(context.destination);
+      if (sourceSelect.value === 'file') fileSource.connect(analyser);
     }
     await context.resume();
   }
+
+  function isActive() {
+    return context?.state === 'running' && (sourceSelect.value === 'live'
+      ? !!stream?.getAudioTracks().some(track => track.readyState === 'live')
+      : !player.paused && !player.ended && !player.seeking && player.readyState >= 3);
+  }
+
+  function stopInput() {
+    connectionRequest++;
+    liveSource?.disconnect();
+    liveSource = undefined;
+    stream?.getTracks().forEach(track => track.stop());
+    stream = undefined;
+    disconnectButton.disabled = true;
+    resetAnalysis();
+  }
+
+  async function refreshDevices() {
+    if (!navigator.mediaDevices?.enumerateDevices) return;
+    const devices = await navigator.mediaDevices.enumerateDevices();
+    const selected = deviceSelect.value;
+    deviceSelect.replaceChildren(new Option('Default input', ''));
+    devices.filter(device => device.kind === 'audioinput').forEach((device, index) => {
+      deviceSelect.add(new Option(device.label || `Audio input ${index + 1}`, device.deviceId));
+    });
+    if ([...deviceSelect.options].some(option => option.value === selected)) deviceSelect.value = selected;
+  }
+
+  sourceSelect.addEventListener('change', () => {
+    stopInput();
+    player.pause();
+    const live = sourceSelect.value === 'live';
+    fileInput.hidden = player.hidden = live;
+    document.querySelector<HTMLLabelElement>('label[for="audio-file"]')!.hidden = live;
+    deviceSelect.hidden = connectButton.hidden = disconnectButton.hidden = !live;
+    document.querySelector<HTMLLabelElement>('label[for="audio-device"]')!.hidden = !live;
+    if (fileSource && analyser) {
+      fileSource.disconnect();
+      fileSource.connect(context!.destination);
+      if (!live) fileSource.connect(analyser);
+    }
+    status.textContent = live ? 'Select an input, then connect. Live input is not played through speakers.'
+      : 'Choose a local MP3 or WAV, then press play.';
+    if (live) void refreshDevices().catch(() => {});
+  });
+
+  connectButton.addEventListener('click', async () => {
+    stopInput();
+    const request = connectionRequest;
+    connectButton.disabled = true;
+    status.textContent = 'Connecting input…';
+    try {
+      if (!navigator.mediaDevices?.getUserMedia) throw new Error('Live input requires HTTPS or localhost.');
+      await enableAudio();
+      const captured = await navigator.mediaDevices.getUserMedia({ audio: {
+        ...(deviceSelect.value ? { deviceId: { exact: deviceSelect.value } } : {}),
+        echoCancellation: false, noiseSuppression: false, autoGainControl: false,
+      } });
+      if (request !== connectionRequest) {
+        captured.getTracks().forEach(track => track.stop());
+        return;
+      }
+      stream = captured;
+      liveSource = context!.createMediaStreamSource(stream);
+      liveSource.connect(analyser!);
+      disconnectButton.disabled = false;
+      resetAnalysis();
+      status.textContent = `Listening: ${stream.getAudioTracks()[0]?.label || 'audio input'}`;
+      stream.getAudioTracks().forEach(track => track.addEventListener('ended', () => {
+        if (stream !== captured) return;
+        stopInput();
+        status.textContent = 'Input disconnected. Connect again to resume.';
+      }));
+      await refreshDevices().catch(() => {});
+    } catch (error) {
+      if (request === connectionRequest) {
+        stopInput();
+        status.textContent = `Could not connect input: ${error instanceof Error ? error.message : 'check device permissions'}`;
+      }
+    } finally {
+      connectButton.disabled = false;
+    }
+  });
+  disconnectButton.addEventListener('click', () => {
+    stopInput();
+    status.textContent = 'Input disconnected.';
+  });
+  deviceSelect.addEventListener('change', () => {
+    stopInput();
+    status.textContent = 'Input selected. Press Connect input to start.';
+  });
+  navigator.mediaDevices?.addEventListener('devicechange', () => { void refreshDevices().catch(() => {}); });
+  window.addEventListener('pagehide', stopInput);
 
   fileInput.addEventListener('change', async () => {
     const file = fileInput.files?.[0];
@@ -97,8 +198,7 @@ export function createAudioInput() {
     // Independent of the simulation, approximately 30 analysis frames per second.
     if (now - lastDraw < 1000 / 30) return;
     lastDraw = now;
-    if (!context || !analyser || context.state !== 'running'
-      || player.paused || player.ended || player.seeking || player.readyState < 3) {
+    if (!context || !analyser || !isActive()) {
       tracker.reset();
       latestFeatures = empty;
       lastOnsetAt = -Infinity;
@@ -130,8 +230,7 @@ export function createAudioInput() {
   requestAnimationFrame(update);
   return {
     read() {
-      const playing = !player.paused && !player.ended && !player.seeking
-        && player.readyState >= 3 && context?.state === 'running';
+      const playing = isActive();
       const onsets = playing ? pendingOnsets : 0;
       pendingOnsets = 0;
       return {

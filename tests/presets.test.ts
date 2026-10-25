@@ -37,6 +37,14 @@ test('empty mapping sets can be restored', () => {
   assert.deepEqual(parsePreset(JSON.stringify(saved), schema).modulation.rows, []);
 });
 
+test('older presets default newly introduced birth chances to zero', () => {
+  const extended = {
+    ...schema,
+    controls: { ...schema.controls, 'rebel-chance': { min: 0, max: 100, step: 1, default: 0 } },
+  };
+  assert.equal(parsePreset(JSON.stringify(preset()), extended).controls['rebel-chance'], 0);
+});
+
 test('invalid JSON, versions, missing settings and non-finite numbers are rejected', () => {
   assert.throws(() => parsePreset('{', schema));
   assert.throws(() => parsePreset(JSON.stringify({ ...preset(), version: 2 }), schema));

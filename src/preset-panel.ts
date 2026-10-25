@@ -15,12 +15,14 @@ export function createPresetPanel(
   const file = document.querySelector<HTMLInputElement>('#preset-file')!;
   const status = document.querySelector<HTMLElement>('#preset-status')!;
   const controlIds = ['vortex-count', 'vortex-strength', 'interaction-radius', 'repulsion-strength',
-    'attraction-radius', 'attraction-strength', 'trail-length', 'onset-threshold'];
+    'attraction-radius', 'attraction-strength', 'trail-length', 'onset-threshold',
+    'rebel-chance', 'mutant-chance', 'unstable-chance'];
   const controls = controlIds.map(id => document.querySelector<HTMLInputElement>(`#${id}`)!);
   const schema: PresetSchema = {
     appearance: structuredClone(appearance),
     controls: Object.fromEntries(controls.map(input => [input.id, {
       min: Number(input.min), max: Number(input.max), step: Number(input.step || 1),
+      ...(input.id.endsWith('-chance') ? { default: 0 } : {}),
     }])),
     sources: audioSources.map(source => source.id),
     targets: [...visualTargets.map(target => target.id), 'spawnParticles'],

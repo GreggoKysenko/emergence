@@ -1,3 +1,5 @@
+import type { ParticleBehavior } from './behavior';
+
 export type ParticleTraits = {
   attraction: number;
   repulsion: number;
@@ -21,6 +23,7 @@ export type Particle = {
   vy: number;
   radius: number;
   traits: Readonly<ParticleTraits>;
+  behavior: ParticleBehavior;
   history: { x: number; y: number; speed: number }[];
   bornAt: number;
   expiresAt: number; // Expiration time in seconds, using performance.now().
@@ -46,6 +49,7 @@ export function updateParticle(
   width: number,
   height: number,
   force: { x: number; y: number },
+  dragMultiplier = 1,
 ): void {
   // A wide cushion turns particles gradually instead of reflecting velocity.
   const marginX = Math.min(180, width / 4);
@@ -83,7 +87,7 @@ export function updateParticle(
   particle.vy += (force.y + edgeY) * deltaSeconds;
 
   // Exponential drag removes the same fraction of momentum per second.
-  const drag = Math.exp(-0.55 * deltaSeconds);
+  const drag = Math.exp(-0.55 * dragMultiplier * deltaSeconds);
   particle.vx *= drag * Math.exp(-4 * cushionX * deltaSeconds);
   particle.vy *= drag * Math.exp(-4 * cushionY * deltaSeconds);
 

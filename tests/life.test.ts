@@ -7,6 +7,7 @@ const particle = (id: number, x = 100): Particle => ({
   id, x, y: 100, vx: 0, vy: 0, radius: 3, history: [], bornAt: 0,
   expiresAt: 40, reproduceAfter: 0,
   traits: { attraction: 1, repulsion: 1, vortexSensitivity: 1 },
+  behavior: { rebel: false, mutant: false, unstable: false, rogueUntil: 0, nextRogueAt: 10 },
 });
 
 test('a new touching pair can birth once, with cooldown and no repeat during contact', () => {

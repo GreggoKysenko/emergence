@@ -15,6 +15,16 @@ import { createModulationPanel } from "./modulation-panel";
 import { createParameterFeedback } from "./parameter-feedback";
 import { createLifeRules, lifeSettings } from "./life";
 import { drawParticle, particleConcentrations } from "./particle-renderer";
+import { createBehavior, updateBehavior, behaviorResponse } from "./behavior";
+
+// Keep panel preferences intact while temporarily hiding the entire interface.
+window.addEventListener('keydown', event => {
+  if (event.code !== 'KeyH' || event.repeat || event.ctrlKey || event.metaKey || event.altKey
+    || (event.target instanceof Element && event.target.closest('input, textarea, select, [contenteditable="true"]'))) return;
+  event.preventDefault();
+  const hidden = document.body.classList.toggle('ui-hidden');
+  if (hidden && document.activeElement instanceof HTMLElement) document.activeElement.blur();
+});
 
 const audio = createAudioInput();
 const modulation = createModulationPanel();
@@ -27,6 +37,15 @@ new p5((sketch: p5) => {
   const life = createLifeRules();
   let nextParticleId = 0;
   const maxParticles = 300;
+  const behaviorSliders = {
+    rebel: document.querySelector<HTMLInputElement>('#rebel-chance')!,
+    mutant: document.querySelector<HTMLInputElement>('#mutant-chance')!,
+    unstable: document.querySelector<HTMLInputElement>('#unstable-chance')!,
+  };
+  for (const slider of Object.values(behaviorSliders)) {
+    const output = document.querySelector<HTMLOutputElement>(`output[for="${slider.id}"]`)!;
+    slider.addEventListener('input', () => { output.value = `${slider.value}%`; });
+  }
   const particleCount = document.querySelector<HTMLElement>("#particle-count")!;
   const trailSlider = document.querySelector<HTMLInputElement>("#trail-length")!;
   const trailValue = document.querySelector<HTMLOutputElement>("#trail-length-value")!;
@@ -116,6 +135,11 @@ new p5((sketch: p5) => {
         vy: Math.sin(angle) * speed,
         radius,
         traits: createParticleTraits(() => sketch.random()),
+        behavior: createBehavior({
+          rebel: Number(behaviorSliders.rebel.value),
+          mutant: Number(behaviorSliders.mutant.value),
+          unstable: Number(behaviorSliders.unstable.value),
+        }, now, () => sketch.random()),
         history: [],
         bornAt: now,
         expiresAt: now + sketch.random(28, 40),
@@ -211,15 +235,20 @@ new p5((sketch: p5) => {
       parameters.attractionRadius,
       parameters.attractionStrength,
     );
+    const responses = particles.map(particle => {
+      updateBehavior(particle.behavior, now, () => sketch.random());
+      return behaviorResponse(particle.behavior, now);
+    });
     const forces = particles.map((particle, i) => {
+      const response = responses[i];
       const force = {
-        x: repulsions[i].x * particle.traits.repulsion + attractions[i].x * particle.traits.attraction,
-        y: repulsions[i].y * particle.traits.repulsion + attractions[i].y * particle.traits.attraction,
+        x: repulsions[i].x * particle.traits.repulsion * response.repulsion + attractions[i].x * particle.traits.attraction * response.attraction,
+        y: repulsions[i].y * particle.traits.repulsion * response.repulsion + attractions[i].y * particle.traits.attraction * response.attraction,
       };
       for (const vortex of vortices) {
         const vortexPush = vortexForce(particle.x, particle.y, vortex);
-        force.x += vortexPush.x * particle.traits.vortexSensitivity;
-        force.y += vortexPush.y * particle.traits.vortexSensitivity;
+        force.x += vortexPush.x * particle.traits.vortexSensitivity * response.vortex;
+        force.y += vortexPush.y * particle.traits.vortexSensitivity * response.vortex;
       }
       return force;
     });
@@ -232,6 +261,7 @@ new p5((sketch: p5) => {
         sketch.width,
         sketch.height,
         force,
+        responses[i].drag,
       );
       recordParticlePosition(particle, parameters.trailLength);
     });

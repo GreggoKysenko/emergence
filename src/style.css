@@ -43,6 +43,9 @@ canvas {
 .parameter-values { align-self: center; min-width: 3ch; white-space: nowrap; font-size: 12px; font-variant-numeric: tabular-nums; }
 .parameter-values output { color: #ccc; }
 .fader-legend { flex-basis: 100%; color: #999; font-size: 11px; }
+.behavior-controls { flex-basis: 100%; }
+.behavior-controls summary { cursor: pointer; font-size: 12px; }
+.behavior-sliders { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 10px; }
 
 .debug-toggle,
 .audio-controls {
@@ -194,4 +197,17 @@ canvas {
     max-height: 35vh;
     overflow-y: auto;
   }
+}
+
+body.ui-hidden :is(.controls, .debug-toggle, .audio-controls, .modulation-panel, .appearance-panel) {
+  display: none !important;
+}
+.audio-toolbar select, .audio-toolbar button {
+  max-width: 100%;
+  color: #ddd;
+  background: #303030;
+  border: 1px solid #555;
+  border-radius: 4px;
+  padding: 5px;
+  font: inherit;
 }

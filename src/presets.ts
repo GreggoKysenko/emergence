@@ -9,7 +9,7 @@ export type Preset = {
   modulation: { enabled: boolean; rows: Mapping[] };
 };
 
-type ControlRange = { min: number; max: number; step: number };
+type ControlRange = { min: number; max: number; step: number; default?: number };
 export type PresetSchema = {
   appearance: typeof appearance;
   controls: Record<string, ControlRange>;
@@ -63,7 +63,7 @@ export function parsePreset(text: string, schema: PresetSchema): Preset {
   const controls = record(input.controls, 'controls');
   const cleanControls: Record<string, number> = {};
   for (const [id, range] of Object.entries(schema.controls)) {
-    const value = controls[id];
+    const value = controls[id] === undefined ? range.default : controls[id];
     if (typeof value !== 'number' || !Number.isFinite(value) || value < range.min || value > range.max
       || Math.abs((value - range.min) / range.step - Math.round((value - range.min) / range.step)) > 0.00001) {
       throw new Error(`Invalid control: ${id}.`);

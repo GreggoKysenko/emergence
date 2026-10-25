@@ -32,12 +32,34 @@
       <label for="trail-length">Trail length</label>
       <input id="trail-length" type="range" min="2" max="180" value="30" step="1" />
       <output id="trail-length-value" for="trail-length">30</output>
+      <details class="behavior-controls">
+        <summary>Birth traits</summary>
+        <div class="behavior-sliders">
+          <div class="parameter-control">
+            <label for="rebel-chance">Rebel chance</label>
+            <span class="parameter-fader"><input id="rebel-chance" type="range" min="0" max="100" value="0" step="1" /></span>
+            <span class="parameter-values"><output for="rebel-chance">0%</output></span>
+          </div>
+          <div class="parameter-control">
+            <label for="mutant-chance">Mutant chance</label>
+            <span class="parameter-fader"><input id="mutant-chance" type="range" min="0" max="100" value="0" step="1" /></span>
+            <span class="parameter-values"><output for="mutant-chance">0%</output></span>
+          </div>
+          <div class="parameter-control">
+            <label for="unstable-chance">Unstable chance</label>
+            <span class="parameter-fader"><input id="unstable-chance" type="range" min="0" max="100" value="0" step="1" /></span>
+            <span class="parameter-values"><output for="unstable-chance">0%</output></span>
+          </div>
+        </div>
+        <p class="analysis-note">Independent chances for new births; traits can overlap. Existing particles keep their traits.</p>
+      </details>
     </div>
     <div class="debug-toggle">
       <label><input id="show-vortex" type="checkbox" /> Show vortex</label>
       <label><input id="show-audio" type="checkbox" checked aria-controls="audio-section" /> Show audio</label>
       <label><input id="show-modulation" type="checkbox" checked aria-controls="modulation-section" /> Modulation</label>
       <label><input id="show-appearance" type="checkbox" aria-controls="appearance-section" /> Appearance</label>
+      <small>Press H to hide / show all UI</small>
       <small id="particle-count">Particles: 0 / 300</small>
       <div class="preset-controls">
         <input id="preset-name" type="text" placeholder="Preset name" aria-label="Preset name" maxlength="100" />
@@ -49,6 +71,12 @@
     </div>
     <section id="audio-section" class="audio-controls" aria-label="Audio analysis">
       <div class="audio-toolbar">
+        <label for="audio-source">Source</label>
+        <select id="audio-source"><option value="file">Music file</option><option value="live">Audio interface / microphone</option></select>
+        <label for="audio-device" hidden>Input device</label>
+        <select id="audio-device" hidden><option value="">Default input</option></select>
+        <button id="audio-connect" type="button" hidden>Connect input</button>
+        <button id="audio-disconnect" type="button" hidden disabled>Disconnect</button>
         <label for="audio-file">Music file</label>
         <input id="audio-file" type="file" accept="audio/*,.mp3,.wav" />
         <audio id="audio-player" controls preload="metadata"></audio>
