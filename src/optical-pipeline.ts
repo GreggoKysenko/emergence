@@ -45,6 +45,7 @@ void main() {
 
 export function createOpticalPipeline() {
   const state = createBreathingState();
+  let field = { amplitude: 0, radius: 0.65, grainPulse: 0, texturePhase: 0 };
   const centers = new Float32Array(16);
   const weights = new Float32Array(8);
   const output = document.createElement('canvas');
@@ -103,7 +104,7 @@ export function createOpticalPipeline() {
 
   return {
     get available() { return available; },
-    render(target: CanvasRenderingContext2D, settings: BreathingSettings, bass: number, dt: number,
+    update(settings: BreathingSettings, bass: number, dt: number,
       vortexCenters: readonly { x: number; y: number }[]) {
       for (let i = 0; i < 8; i++) {
         const center = vortexCenters[i];
@@ -114,7 +115,11 @@ export function createOpticalPipeline() {
         }
         weights[i] = smoothValue(weights[i], center ? 1 : 0, Math.min(dt, 0.1), 0.35);
       }
-      const field = state.update(settings, bass, dt);
+      field = state.update(settings, bass, dt);
+      // Use the positive breathing phase, preserving a completely clean rest phase.
+      return { pulse: settings.strength === 0 ? 0 : field.grainPulse, phase: field.texturePhase };
+    },
+    render(target: CanvasRenderingContext2D, settings: BreathingSettings) {
       // Exact bypass at zero strength; fading the toggle avoids activation jumps.
       if (!gl || !available || settings.strength === 0 || Math.abs(field.amplitude) < 0.00001) return;
       const source = target.canvas;

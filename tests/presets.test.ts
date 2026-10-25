@@ -110,3 +110,12 @@ test('unsafe optical fields are rejected before applying a preset', () => {
     assert.throws(() => parsePreset(JSON.stringify(saved), schema), /Spatial Breathing/);
   }
 });
+
+test('older atmosphere presets preserve their appearance without the density field', () => {
+  const saved = preset();
+  const atmosphere = saved.appearance.atmosphere as Partial<typeof appearance.atmosphere>;
+  delete atmosphere.densityInfluence;
+  delete atmosphere.densityScale;
+  delete atmosphere.densityDriftSpeed;
+  assert.equal(parsePreset(JSON.stringify(saved), schema).appearance.atmosphere.densityInfluence, 0);
+});

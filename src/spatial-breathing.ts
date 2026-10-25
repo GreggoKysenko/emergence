@@ -33,10 +33,16 @@ export function createBreathingState() {
       ambient = smoothValue(ambient, settings.ambientAmount, dt, 0.35);
       reactivity = smoothValue(reactivity, settings.bassReactivity, dt, 0.35);
       phase = (phase + dt * rate * Math.PI * 2) % (Math.PI * 2);
+      const pressure = Math.sin(phase) * ambient + bass * reactivity;
+      // A positive-pressure window leaves the contraction phase completely clean.
+      const window = Math.max(0, Math.min(1, (pressure - 0.15) / 0.5));
+      const grainPulse = window * window * (3 - 2 * window) * Math.min(1, strength / 0.35);
       return {
+        grainPulse,
+        texturePhase: phase,
         // Bound the field to keep inverse sampling stable even in test mode.
         amplitude: Math.max(-0.18, Math.min(0.18,
-          strength * 0.12 * (Math.sin(phase) * ambient + bass * reactivity))),
+          strength * 0.12 * pressure)),
         radius,
       };
     },

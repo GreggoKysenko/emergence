@@ -98,7 +98,27 @@ export function createAppearancePanel() {
   refreshers.push(() => { breathingToggle.checked = appearance.spatialBreathing.enabled; });
   breathingLabel.append(breathingToggle, ' Enabled');
   breathing.append(breathingLabel);
-  const breathingFields: [keyof Omit<typeof appearance.spatialBreathing, 'enabled'>, string, number, number, number][] = [
+  const alignmentLabel = document.createElement('label');
+  const alignmentToggle = document.createElement('input');
+  alignmentToggle.type = 'checkbox';
+  alignmentToggle.checked = appearance.spatialBreathing.alignToVortices;
+  alignmentToggle.addEventListener('change', () => {
+    appearance.spatialBreathing.alignToVortices = alignmentToggle.checked;
+    refreshers.forEach(refresh => refresh());
+  });
+  refreshers.push(() => { alignmentToggle.checked = appearance.spatialBreathing.alignToVortices; });
+  alignmentLabel.append(alignmentToggle, ' Align to vortices');
+  breathing.append(document.createElement('br'), alignmentLabel);
+  const independentCenter = document.createElement('div');
+  breathing.append(independentCenter);
+  for (const [key, text] of [['centerX', 'Independent center X'], ['centerY', 'Independent center Y']] as const) {
+    numberControl(independentCenter, text, () => appearance.spatialBreathing[key],
+      value => { appearance.spatialBreathing[key] = value; }, 0, 1, 0.01);
+  }
+  const refreshCenter = () => { independentCenter.hidden = appearance.spatialBreathing.alignToVortices; };
+  refreshCenter();
+  refreshers.push(refreshCenter);
+  const breathingFields: [keyof Omit<typeof appearance.spatialBreathing, 'enabled' | 'alignToVortices'>, string, number, number, number][] = [
     ['strength', 'Strength × (0 = bypass)', 0, 2, 0.01],
     ['radius', 'Radius / short side', 0.15, 2, 0.01],
     ['ambientRate', 'Ambient rate (Hz)', 0, 0.2, 0.001],
@@ -133,7 +153,7 @@ export function createAppearancePanel() {
   opticalStatus.setAttribute('role', 'status');
   const breathingNote = document.createElement('p');
   breathingNote.className = 'analysis-note';
-  breathingNote.textContent = 'Render-only pressure fields follow every active vortex, even when vortex guides are hidden. Ambient breathing works without audio; Sub / Kick adds smoothed pressure. Toggle and parameter changes ease in. Strength 0 bypasses immediately.';
+  breathingNote.textContent = 'Render-only pressure fields follow active vortices when aligned; otherwise distortion and grain interference share the independent center. Ambient breathing works without audio; Sub / Kick adds smoothed pressure. Toggle and parameter changes ease in. Strength 0 bypasses immediately.';
   breathing.append(exaggerate, subtle, breathingNote, opticalStatus);
 
   numbers('Ribbon', appearance.ribbon, [
@@ -179,6 +199,45 @@ export function createAppearancePanel() {
   numberControl(background, 'Gradient center Y', () => appearance.atmosphere.centerY, value => { appearance.atmosphere.centerY = value; }, 0, 1, 0.01);
   numberControl(background, 'Grain intensity', () => appearance.atmosphere.noiseIntensity, value => { appearance.atmosphere.noiseIntensity = value; }, 0, 128, 0.1);
 
+  numberControl(background, 'Dust erosion (%)', () => appearance.atmosphere.densityInfluence * 100,
+    value => { appearance.atmosphere.densityInfluence = value / 100; }, 0, 100, 1);
+  numberControl(background, 'Dust formation scale', () => appearance.atmosphere.densityScale,
+    value => { appearance.atmosphere.densityScale = value; }, 0.1, 2, 0.01);
+  numberControl(background, 'Dust evolution (units/s)', () => appearance.atmosphere.densityDriftSpeed,
+    value => { appearance.atmosphere.densityDriftSpeed = value; }, 0, 0.05, 0.001);
+  numberControl(background, 'Grain density', () => appearance.atmosphere.noiseDensity,
+    value => { appearance.atmosphere.noiseDensity = value; }, 0, 1, 0.01);
+  numberControl(background, 'Grain softness', () => appearance.atmosphere.noiseSoftness,
+    value => { appearance.atmosphere.noiseSoftness = value; }, 0, 1, 0.01);
+  numberControl(background, 'Wave body intensity', () => appearance.atmosphere.waveBodyIntensity,
+    value => { appearance.atmosphere.waveBodyIntensity = value; }, 0, 32, 0.5);
+  const grainLinkLabel = document.createElement('label');
+  const grainLink = document.createElement('input');
+  grainLink.type = 'checkbox';
+  grainLink.checked = appearance.atmosphere.breathingGrain;
+  grainLink.addEventListener('change', () => { appearance.atmosphere.breathingGrain = grainLink.checked; });
+  refreshers.push(() => { grainLink.checked = appearance.atmosphere.breathingGrain; });
+  grainLinkLabel.append(grainLink, ' Breathing: spatial grain interference');
+  background.append(grainLinkLabel);
+  const denseGrain = document.createElement('button');
+  denseGrain.type = 'button';
+  denseGrain.textContent = 'Dense fine grain';
+  denseGrain.addEventListener('click', () => {
+    appearance.atmosphere.noiseDensity = 1;
+    appearance.atmosphere.noiseSoftness = 0;
+    appearance.atmosphere.noiseIntensity = 48;
+    refreshers.forEach(refresh => refresh());
+  });
+  background.append(denseGrain);
+  const softGrain = document.createElement('button');
+  softGrain.type = 'button';
+  softGrain.textContent = 'Soft material grain';
+  softGrain.addEventListener('click', () => {
+    appearance.atmosphere.noiseSoftness = 0.8;
+    appearance.atmosphere.noiseIntensity = 32;
+    refreshers.forEach(refresh => refresh());
+  });
+  background.append(softGrain);
   const grainPreview = document.createElement('button');
   grainPreview.type = 'button';
   grainPreview.textContent = 'High-contrast grain preview';
@@ -198,7 +257,7 @@ export function createAppearancePanel() {
   });
   const grainNote = document.createElement('p');
   grainNote.className = 'analysis-note';
-  grainNote.textContent = 'Preview grain stays fixed in space so its movement reveals the optical warp. Use Spatial Breathing → Exaggerate for preview for a stronger test.';
+  grainNote.textContent = 'Linked mode creates soft grain interference bands around vortices with black zones between them. Breathing moves the bands and modulates their coverage. Use Spatial Breathing → Exaggerate for preview for a stronger test.';
   background.append(grainPreview, restoreBackground, grainNote);
 
   numbers('Brightness and fade', appearance.brightness, [

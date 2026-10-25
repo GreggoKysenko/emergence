@@ -4,6 +4,9 @@ export const appearance = {
   background: 18, // Grayscale: 0 = black, 255 = white.
 
   spatialBreathing: {
+    alignToVortices: true,
+    centerX: 0.5, // Independent center, normalized viewport coordinates.
+    centerY: 0.5,
     enabled: true,
     strength: 0.35, // 0–2; values above 1 exaggerate the optical field.
     radius: 0.65, // Fraction of the viewport's shorter dimension.
@@ -15,12 +18,19 @@ export const appearance = {
   },
 
   atmosphere: {
+    densityInfluence: 0.85,
+    densityScale: 0.45, // Formation size relative to the viewport's shorter side.
+    densityDriftSpeed: 0.008, // Noise-field units per second; 0 freezes evolution.
+    waveBodyIntensity: 12, // Charcoal wave crests, fading continuously to black at their edges.
+    breathingGrain: true, // Grain visibility follows optical breathing pressure.
     timeOfDay: true, // Local clock scales the gradient from 25% at midnight to 100% at noon.
     gradientIntensity: 4, // Added grayscale levels at the soft gradient center.
     gradientScale: 0.9, // Radius relative to the viewport.
     centerX: 0.4, // Normalized viewport position, 0–1.
     centerY: 0.3,
-    noiseIntensity: 80, // Bounded grain amplitude in grayscale levels.
+    noiseDensity: 1, // Fraction of grain samples present, 0–1.
+    noiseSoftness: 0, // 0 = fine independent grain, 1 = soft correlated texture.
+    noiseIntensity: 48, // Bounded grain amplitude in grayscale levels.
   },
 
   layers: {

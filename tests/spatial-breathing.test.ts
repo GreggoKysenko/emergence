@@ -46,3 +46,10 @@ test('smoothing is frame-rate independent and field stays bounded in preview mod
   assert.ok(Math.abs(slow.amplitude) <= 0.18);
   assert.equal(smoothValue(0.5, 1, 0, 0.1), 0.5);
 });
+
+test('texture pulse has a fully clean contraction phase and a textured expansion phase', () => {
+  const config = settings();
+  const state = createBreathingState();
+  assert.ok(run(state, config, 0, 5).grainPulse > 0.9);
+  assert.equal(run(state, config, 0, 11).grainPulse, 0);
+});

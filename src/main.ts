@@ -202,6 +202,11 @@ new p5((sketch: p5) => {
     }
     const audioFrame = audio.read();
     const signals = audioSignals(audioFrame.features, audioFrame.transient);
+    const textureCenters = appearance.spatialBreathing.alignToVortices
+      ? vortices.map(vortex => ({ x: vortex.x / sketch.width, y: vortex.y / sketch.height }))
+      : [{ x: appearance.spatialBreathing.centerX, y: appearance.spatialBreathing.centerY }];
+    const breathingTexture = optics.update(appearance.spatialBreathing, signals.sub, deltaSeconds,
+      textureCenters);
     const mappings = modulation.read(signals);
     const births = transientSpawnCount(mappings);
     for (let event = 0; event < audioFrame.onsets; event++) {
@@ -239,7 +244,7 @@ new p5((sketch: p5) => {
       vortex.strength = parameters.vortexStrength;
     }
 
-    background.draw(sketch.drawingContext as CanvasRenderingContext2D, sketch.width, sketch.height);
+    background.draw(sketch.drawingContext as CanvasRenderingContext2D, sketch.width, sketch.height, breathingTexture, textureCenters);
     sketch.noStroke();
     sketch.fill(255);
 
@@ -300,8 +305,7 @@ new p5((sketch: p5) => {
     });
 
     optics.render(sketch.drawingContext as CanvasRenderingContext2D,
-      appearance.spatialBreathing, signals.sub, deltaSeconds,
-      vortices.map(vortex => ({ x: vortex.x / sketch.width, y: vortex.y / sketch.height })));
+      appearance.spatialBreathing);
     const status = optics.available ? '' : 'Spatial Breathing requires WebGL; showing the original scene.';
     if (opticalStatus.textContent !== status) opticalStatus.textContent = status;
 

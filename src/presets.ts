@@ -49,20 +49,32 @@ export function parsePreset(text: string, schema: PresetSchema): Preset {
   const suppliedAppearance = record(input.appearance, 'appearance');
   // Older presets predate the static atmosphere layer.
   const settings = copyShape({ ...suppliedAppearance,
-    spatialBreathing: suppliedAppearance.spatialBreathing ?? { ...schema.appearance.spatialBreathing, enabled: false },
+    spatialBreathing: suppliedAppearance.spatialBreathing === undefined
+      ? { ...schema.appearance.spatialBreathing, enabled: false }
+      : { alignToVortices: true, centerX: 0.5, centerY: 0.5,
+        ...record(suppliedAppearance.spatialBreathing, 'appearance.spatialBreathing') },
     atmosphere: suppliedAppearance.atmosphere === undefined ? schema.appearance.atmosphere : {
       timeOfDay: false,
+      breathingGrain: false,
+      waveBodyIntensity: 0,
+      noiseSoftness: 0,
+      noiseDensity: 1,
+      densityInfluence: 0,
+      densityScale: 0.45,
+      densityDriftSpeed: 0.008,
       ...record(suppliedAppearance.atmosphere, 'appearance.atmosphere'),
     },
   }, schema.appearance, 'appearance') as typeof appearance;
   const breathing = settings.spatialBreathing;
-  if (breathing.strength > 2 || breathing.radius < 0.15 || breathing.radius > 2
+  if (breathing.centerX > 1 || breathing.centerY > 1 || breathing.strength > 2 || breathing.radius < 0.15 || breathing.radius > 2
     || breathing.ambientRate > 0.2
     || breathing.ambientAmount > 1 || breathing.bassReactivity > 1
     || breathing.attack < 0.01 || breathing.attack > 2 || breathing.release < 0.05 || breathing.release > 5) {
     throw new Error('Invalid Spatial Breathing settings.');
   }
-  if (settings.atmosphere.gradientIntensity > 255 || settings.atmosphere.noiseIntensity > 255
+  if (settings.atmosphere.densityInfluence > 1 || settings.atmosphere.densityScale < 0.1
+    || settings.atmosphere.densityScale > 2 || settings.atmosphere.densityDriftSpeed > 0.05
+    || settings.atmosphere.noiseDensity > 1 || settings.atmosphere.noiseSoftness > 1 || settings.atmosphere.waveBodyIntensity > 32 || settings.atmosphere.gradientIntensity > 255 || settings.atmosphere.noiseIntensity > 255
     || settings.atmosphere.gradientScale < 0.1 || settings.atmosphere.gradientScale > 10
     || settings.atmosphere.centerX > 1 || settings.atmosphere.centerY > 1) {
     throw new Error('Invalid background atmosphere settings.');
