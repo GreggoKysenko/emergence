@@ -1,0 +1,144 @@
+{
+  "version": 1,
+  "name": "Emergent ecosystem \u2014 dim",
+  "appearance": {
+    "background": 4.2,
+    "spatialBreathing": {
+      "alignToVortices": true,
+      "centerX": 0.5,
+      "centerY": 0.5,
+      "enabled": true,
+      "strength": 0.75,
+      "radius": 1.03,
+      "ambientRate": 0.023,
+      "ambientAmount": 0.33,
+      "bassReactivity": 1,
+      "attack": 1.15,
+      "release": 3.05
+    },
+    "atmosphere": {
+      "densityInfluence": 0.58,
+      "dustScaleReactivity": 0.088,
+      "densityScale": 0.14,
+      "densityDriftSpeed": 0.029,
+      "waveBodyIntensity": 14.0,
+      "breathingGrain": true,
+      "timeOfDay": true,
+      "gradientIntensity": 7.7,
+      "gradientScale": 0.9,
+      "centerX": 0.4,
+      "centerY": 0.3,
+      "noiseDensity": 0.08,
+      "noiseSoftness": 0.34,
+      "noiseIntensity": 56.0
+    },
+    "layers": {
+      "ribbon": true,
+      "filaments": false,
+      "core": false,
+      "glow": false
+    },
+    "colors": {
+      "sparse": [
+        166,
+        166,
+        166
+      ],
+      "middle": [
+        171,
+        171,
+        171
+      ],
+      "dense": [
+        255,
+        41,
+        41
+      ]
+    },
+    "concentration": {
+      "radius": 101,
+      "denseNeighborWeight": 8.5
+    },
+    "brightness": {
+      "minimum": 0.15,
+      "maximum": 0.48,
+      "deathFadeSeconds": 8.6
+    },
+    "size": {
+      "scale": 2.3,
+      "ageGrowth": 0.8
+    },
+    "glow": {
+      "outerOpacity": 0.107,
+      "outerWidth": 8.6,
+      "innerOpacity": 0.413,
+      "innerWidth": 2.8
+    },
+    "ribbon": {
+      "minimumWidth": 1.3,
+      "maximumWidth": 2.5,
+      "referenceSpeed": 180,
+      "surfaceOpacity": 0.84
+    },
+    "threads": {
+      "count": 8,
+      "spread": 0.2,
+      "coreWidth": 3.55,
+      "filamentWidth": 4,
+      "coreOpacity": 0.34,
+      "filamentOpacity": 0.42,
+      "twistCycles": 0,
+      "twistSpeed": 3,
+      "strandPhaseOffset": 2.5,
+      "particlePhaseOffset": 2.399
+    }
+  },
+  "controls": {
+    "vortex-count": 2,
+    "vortex-strength": 0,
+    "interaction-radius": 76,
+    "repulsion-strength": 16,
+    "attraction-radius": 0,
+    "attraction-strength": 0,
+    "trail-length": 21,
+    "onset-threshold": 0.9,
+    "rebel-chance": 0,
+    "mutant-chance": 0,
+    "unstable-chance": 0
+  },
+  "modulation": {
+    "enabled": true,
+    "rows": [
+      {
+        "source": "lowMids",
+        "target": "attractionRadius",
+        "intensity": 0.52
+      },
+      {
+        "source": "sub",
+        "target": "vortexStrength",
+        "intensity": 0.77
+      },
+      {
+        "source": "highs",
+        "target": "repulsionStrength",
+        "intensity": 0.64
+      },
+      {
+        "source": "transient",
+        "target": "spawnParticles",
+        "intensity": 0.3
+      },
+      {
+        "source": "sub",
+        "target": "attractionStrength",
+        "intensity": 0.26
+      },
+      {
+        "source": "transient",
+        "target": "trailLength",
+        "intensity": 0.7
+      }
+    ]
+  }
+}

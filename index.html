@@ -9,29 +9,29 @@
     <div class="controls">
       <div class="parameter-control">
         <label for="vortex-count">Vortex count</label>
-        <span class="parameter-fader"><input id="vortex-count" type="range" min="1" max="8" value="1" step="1" /></span>
-        <span class="parameter-values"><output id="vortex-count-value" for="vortex-count">1</output></span>
+        <span class="parameter-fader"><input id="vortex-count" type="range" min="1" max="8" value="2" step="1" /></span>
+        <span class="parameter-values"><output id="vortex-count-value" for="vortex-count">2</output></span>
       </div>
       <label for="vortex-strength">
       Vortex strength
       </label>
-      <input id="vortex-strength" type="range" min="0" max="300" value="80" step="1" />
-      <output id="vortex-value" for="vortex-strength">80</output>
+      <input id="vortex-strength" type="range" min="0" max="300" value="0" step="1" />
+      <output id="vortex-value" for="vortex-strength">0</output>
       <label for="interaction-radius">Interaction radius</label>
-      <input id="interaction-radius" type="range" min="0" max="200" value="60" step="1" />
-      <output id="interaction-radius-value" for="interaction-radius">60</output>
+      <input id="interaction-radius" type="range" min="0" max="200" value="76" step="1" />
+      <output id="interaction-radius-value" for="interaction-radius">76</output>
       <label for="repulsion-strength">Repulsion strength</label>
-      <input id="repulsion-strength" type="range" min="0" max="300" value="100" step="1" />
-      <output id="repulsion-strength-value" for="repulsion-strength">100</output>
+      <input id="repulsion-strength" type="range" min="0" max="300" value="16" step="1" />
+      <output id="repulsion-strength-value" for="repulsion-strength">16</output>
       <label for="attraction-radius">Attraction radius</label>
-      <input id="attraction-radius" type="range" min="0" max="400" value="160" step="1" />
-      <output id="attraction-radius-value" for="attraction-radius">160</output>
+      <input id="attraction-radius" type="range" min="0" max="400" value="0" step="1" />
+      <output id="attraction-radius-value" for="attraction-radius">0</output>
       <label for="attraction-strength">Attraction strength</label>
-      <input id="attraction-strength" type="range" min="0" max="150" value="20" step="1" />
-      <output id="attraction-strength-value" for="attraction-strength">20</output>
+      <input id="attraction-strength" type="range" min="0" max="150" value="0" step="1" />
+      <output id="attraction-strength-value" for="attraction-strength">0</output>
       <label for="trail-length">Trail length</label>
-      <input id="trail-length" type="range" min="2" max="180" value="30" step="1" />
-      <output id="trail-length-value" for="trail-length">30</output>
+      <input id="trail-length" type="range" min="2" max="180" value="21" step="1" />
+      <output id="trail-length-value" for="trail-length">21</output>
       <details class="behavior-controls">
         <summary>Birth traits</summary>
         <div class="behavior-sliders">
@@ -115,8 +115,8 @@
               <div class="onset-reading"><span id="onset-lamp">Onsets: 0</span><small>Flashes on sudden spectral rises</small></div>
               <label class="band-reading" for="onset-threshold">
                 <span>Onset threshold <small>Lower = more sensitive</small></span>
-                <input id="onset-threshold" type="range" min="0.25" max="4" value="1" step="0.05" />
-                <output id="onset-threshold-value" for="onset-threshold">1.00×</output>
+                <input id="onset-threshold" type="range" min="0.25" max="4" value="0.9" step="0.05" />
+                <output id="onset-threshold-value" for="onset-threshold">0.90×</output>
               </label>
               <p class="analysis-note">Onsets are approximate events, not beats. BPM / beat phase are deferred.</p>
             </div>

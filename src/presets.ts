@@ -59,6 +59,7 @@ export function parsePreset(text: string, schema: PresetSchema): Preset {
       waveBodyIntensity: 0,
       noiseSoftness: 0,
       noiseDensity: 1,
+      dustScaleReactivity: 0,
       densityInfluence: 0,
       densityScale: 0.45,
       densityDriftSpeed: 0.008,
@@ -72,7 +73,7 @@ export function parsePreset(text: string, schema: PresetSchema): Preset {
     || breathing.attack < 0.01 || breathing.attack > 2 || breathing.release < 0.05 || breathing.release > 5) {
     throw new Error('Invalid Spatial Breathing settings.');
   }
-  if (settings.atmosphere.densityInfluence > 1 || settings.atmosphere.densityScale < 0.1
+  if (settings.atmosphere.dustScaleReactivity > 0.1 || settings.atmosphere.densityInfluence > 1 || settings.atmosphere.densityScale < 0.1
     || settings.atmosphere.densityScale > 2 || settings.atmosphere.densityDriftSpeed > 0.05
     || settings.atmosphere.noiseDensity > 1 || settings.atmosphere.noiseSoftness > 1 || settings.atmosphere.waveBodyIntensity > 32 || settings.atmosphere.gradientIntensity > 255 || settings.atmosphere.noiseIntensity > 255
     || settings.atmosphere.gradientScale < 0.1 || settings.atmosphere.gradientScale > 10

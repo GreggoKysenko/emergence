@@ -244,7 +244,8 @@ new p5((sketch: p5) => {
       vortex.strength = parameters.vortexStrength;
     }
 
-    background.draw(sketch.drawingContext as CanvasRenderingContext2D, sketch.width, sketch.height, breathingTexture, textureCenters);
+    background.draw(sketch.drawingContext as CanvasRenderingContext2D, sketch.width, sketch.height, breathingTexture, textureCenters,
+      { bass: signals.sub, transient: signals.transient });
     sketch.noStroke();
     sketch.fill(255);
 

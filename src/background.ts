@@ -1,3 +1,4 @@
+import { smoothValue } from './spatial-breathing';
 import { densityField } from './density-field';
 import { appearance } from '../appearance.config';
 
@@ -18,6 +19,8 @@ export function createBackgroundLayer() {
   let density = new Float32Array(0);
   let densityKey = '';
   let densityTime = 0;
+  let dustScalePulse = 0;
+  let sampledScale = 0;
   let lastDensityClock: number | undefined;
   let nextDensityUpdate = 0;
   let nextClockCheck = 0;
@@ -26,12 +29,15 @@ export function createBackgroundLayer() {
 
   return {
     draw(target: CanvasRenderingContext2D, width: number, height: number,
-      breathing = { pulse: 1, phase: 0 }, centers: readonly { x: number; y: number }[] = []) {
+      breathing = { pulse: 1, phase: 0 }, centers: readonly { x: number; y: number }[] = [],
+      audio = { bass: 0, transient: 0 }) {
       const settings = appearance.atmosphere;
       const clock = performance.now();
-      if (lastDensityClock !== undefined) {
-        densityTime += Math.min(0.1, (clock - lastDensityClock) / 1000) * settings.densityDriftSpeed;
-      }
+      const dt = lastDensityClock === undefined ? 0 : Math.min(0.1, (clock - lastDensityClock) / 1000);
+      densityTime += dt * settings.densityDriftSpeed;
+      const audioPressure = Math.min(1, audio.bass * 0.65 + audio.transient * 0.7);
+      const targetPulse = audioPressure * settings.dustScaleReactivity;
+      dustScalePulse = smoothValue(dustScalePulse, targetPulse, dt, targetPulse > dustScalePulse ? 0.15 : 0.9);
       lastDensityClock = clock;
       if (settings.timeOfDay) {
         const elapsed = performance.now();
@@ -46,7 +52,7 @@ export function createBackgroundLayer() {
       timeOfDayEnabled = settings.timeOfDay;
       const gradientIntensity = settings.gradientIntensity * (settings.timeOfDay ? timeMultiplier : 1);
       // Density controls only affect the tiny coverage mask, never the cached grain.
-      const { densityInfluence, densityScale, densityDriftSpeed, ...plateSettings } = settings;
+      const { densityInfluence, densityScale, densityDriftSpeed, dustScaleReactivity, ...plateSettings } = settings;
       const key = JSON.stringify([width, height, appearance.background, plateSettings, gradientIntensity]);
       if (key !== previousKey) {
         plate.width = Math.max(1, Math.round(width));
@@ -117,17 +123,19 @@ export function createBackgroundLayer() {
         bodyImage ??= bodyContext.createImageData(maskWidth, maskHeight);
         const shortSide = Math.min(width, height);
         const radius = Math.max(0.15, appearance.spatialBreathing.radius);
+        const effectiveScale = densityScale * (1 + dustScalePulse);
         const fieldKey = JSON.stringify([maskWidth, maskHeight, width / height, densityScale]);
         if (densityInfluence > 0 && (fieldKey !== densityKey
-          || (densityDriftSpeed > 0 && clock >= nextDensityUpdate))) {
+          || ((densityDriftSpeed > 0 || Math.abs(effectiveScale - sampledScale) > 0.000001) && clock >= nextDensityUpdate))) {
           if (density.length !== maskWidth * maskHeight) density = new Float32Array(maskWidth * maskHeight);
           for (let y = 0; y < maskHeight; y++) {
             for (let x = 0; x < maskWidth; x++) {
               density[y * maskWidth + x] = densityField(
-                x / (maskWidth - 1) * width / shortSide / densityScale,
-                y / (maskHeight - 1) * height / shortSide / densityScale, densityTime);
+                ((x / (maskWidth - 1) - 0.5) / effectiveScale + 0.5 / densityScale) * width / shortSide,
+                ((y / (maskHeight - 1) - 0.5) / effectiveScale + 0.5 / densityScale) * height / shortSide, densityTime);
             }
           }
+          sampledScale = effectiveScale;
           densityKey = fieldKey;
           nextDensityUpdate = clock + 200; // Cached fractal field updates at 5 Hz.
         }

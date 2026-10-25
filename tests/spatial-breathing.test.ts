@@ -3,7 +3,11 @@ import test from 'node:test';
 import { createBreathingState, smoothValue } from '../src/spatial-breathing.ts';
 import { appearance } from '../appearance.config.ts';
 
-const settings = () => structuredClone(appearance.spatialBreathing);
+// Fixed signal fixture: visual startup presets may change independently.
+const settings = () => ({ ...structuredClone(appearance.spatialBreathing),
+  enabled: true, strength: 0.35, radius: 0.65, ambientRate: 0.045,
+  ambientAmount: 0.65, bassReactivity: 0.5, attack: 0.08, release: 0.9,
+});
 function run(state: ReturnType<typeof createBreathingState>, config: ReturnType<typeof settings>, bass: number, seconds: number, fps = 60) {
   let result = state.update(config, bass, 0);
   for (let i = 0; i < Math.round(seconds * fps); i++) result = state.update(config, bass, 1 / fps);

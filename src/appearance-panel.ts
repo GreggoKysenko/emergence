@@ -203,6 +203,8 @@ export function createAppearancePanel() {
     value => { appearance.atmosphere.densityInfluence = value / 100; }, 0, 100, 1);
   numberControl(background, 'Dust formation scale', () => appearance.atmosphere.densityScale,
     value => { appearance.atmosphere.densityScale = value; }, 0.1, 2, 0.01);
+  numberControl(background, 'Dust scale audio pulse (%)', () => appearance.atmosphere.dustScaleReactivity * 100,
+    value => { appearance.atmosphere.dustScaleReactivity = value / 100; }, 0, 10, 0.1);
   numberControl(background, 'Dust evolution (units/s)', () => appearance.atmosphere.densityDriftSpeed,
     value => { appearance.atmosphere.densityDriftSpeed = value; }, 0, 0.05, 0.001);
   numberControl(background, 'Grain density', () => appearance.atmosphere.noiseDensity,

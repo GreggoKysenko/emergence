@@ -89,7 +89,12 @@ export function createModulationPanel() {
       row.refresh();
     }
   });
-  addRow({ source: 'transient', target: 'repulsionStrength', intensity: 0.35 });
+  addRow({"source": "lowMids", "target": "attractionRadius", "intensity": 0.52} );
+  addRow({"source": "sub", "target": "vortexStrength", "intensity": 0.77} );
+  addRow({"source": "highs", "target": "repulsionStrength", "intensity": 0.64} );
+  addRow({"source": "transient", "target": "spawnParticles", "intensity": 0.3} );
+  addRow({"source": "sub", "target": "attractionStrength", "intensity": 0.26} );
+  addRow({"source": "transient", "target": "trailLength", "intensity": 0.7} );
 
   return {
     getPreset() {
