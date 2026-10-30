@@ -1,6 +1,13 @@
 import { createBreathingState, smoothValue } from './spatial-breathing';
 import type { BreathingSettings } from './spatial-breathing';
 
+export type GravitationalWellSettings = {
+  enabled: boolean;
+  alignToVortices: boolean;
+  strength: number;
+  radius: number;
+};
+
 const vertexShader = `
 attribute vec2 position;
 varying vec2 uv;
@@ -17,9 +24,13 @@ uniform vec2 centers[8];
 uniform float weights[8];
 uniform float radius;
 uniform float amplitude;
+uniform vec2 wellCenters[8];
+uniform int wellCount;
+uniform float wellStrength;
+uniform float wellRadius;
 
 // Forward render-space map. Future optical fields can be composed here.
-vec2 opticalMap(vec2 p) {
+vec2 breathingMap(vec2 p) {
   vec2 displacement = vec2(0.0);
   float totalWeight = 0.0;
   for (int i = 0; i < 8; i++) {
@@ -35,11 +46,32 @@ vec2 opticalMap(vec2 p) {
   float edge = 16.0 * q.x * (1.0-q.x) * q.y * (1.0-q.y);
   return p + displacement * amplitude * edge / max(1.0, totalWeight);
 }
+// A separate forward map: compress the image toward softened, finite wells.
+vec2 gravitationalMap(vec2 p) {
+  vec2 displacement = vec2(0.0);
+  for (int i = 0; i < 8; i++) {
+    if (i < wellCount) {
+      vec2 delta = (p - wellCenters[i]) * viewport / min(viewport.x, viewport.y);
+      float falloff = exp(-dot(delta, delta) / (wellRadius * wellRadius));
+      displacement -= (p - wellCenters[i]) * falloff;
+    }
+  }
+  vec2 q = clamp(p, 0.0, 1.0);
+  float edge = 16.0 * q.x * (1.0-q.x) * q.y * (1.0-q.y);
+  return p + displacement * wellStrength * edge / max(1.0, float(wellCount));
+}
 void main() {
   // Inverse sampling gives continuous ribbons without segment tessellation,
   // triangle seams, or gaps between background and foreground.
   vec2 source = uv;
-  for (int i = 0; i < 10; i++) source += uv - opticalMap(source);
+  // Forward order: scene → breathing → gravity. Texture lookup reverses it.
+  if (wellStrength > 0.00001) {
+    for (int i = 0; i < 16; i++) source += uv - gravitationalMap(source);
+  }
+  vec2 afterBreathing = source;
+  if (abs(amplitude) > 0.00001) {
+    for (int i = 0; i < 10; i++) source += afterBreathing - breathingMap(source);
+  }
   gl_FragColor = texture2D(scene, clamp(source, 0.0, 1.0));
 }`;
 
@@ -48,6 +80,7 @@ export function createOpticalPipeline() {
   let field = { amplitude: 0, radius: 0.65, grainPulse: 0, texturePhase: 0 };
   const centers = new Float32Array(16);
   const weights = new Float32Array(8);
+  const wellCenters = new Float32Array(16);
   const output = document.createElement('canvas');
   const gl = output.getContext('webgl', { alpha: false, antialias: false, depth: false, preserveDrawingBuffer: true });
   let available = !!gl;
@@ -91,7 +124,8 @@ export function createOpticalPipeline() {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
-    uniforms = Object.fromEntries(['scene', 'viewport', 'centers[0]', 'weights[0]', 'radius', 'amplitude']
+    uniforms = Object.fromEntries(['scene', 'viewport', 'centers[0]', 'weights[0]', 'radius', 'amplitude',
+      'wellCenters[0]', 'wellCount', 'wellStrength', 'wellRadius']
       .map(name => [name, gl.getUniformLocation(program!, name)]));
     gl.uniform1i(uniforms.scene, 0);
     available = true;
@@ -119,9 +153,12 @@ export function createOpticalPipeline() {
       // Use the positive breathing phase, preserving a completely clean rest phase.
       return { pulse: settings.strength === 0 ? 0 : field.grainPulse, phase: field.texturePhase };
     },
-    render(target: CanvasRenderingContext2D, settings: BreathingSettings) {
+    render(target: CanvasRenderingContext2D, settings: BreathingSettings,
+      gravity: GravitationalWellSettings, gravityCenters: readonly { x: number; y: number }[]) {
       // Exact bypass at zero strength; fading the toggle avoids activation jumps.
-      if (!gl || !available || settings.strength === 0 || Math.abs(field.amplitude) < 0.00001) return;
+      const breathingAmplitude = settings.strength === 0 ? 0 : field.amplitude;
+      const gravityStrength = gravity.enabled ? Math.max(0, Math.min(0.65, gravity.strength)) : 0;
+      if (!gl || !available || (Math.abs(breathingAmplitude) < 0.00001 && gravityStrength === 0)) return;
       const source = target.canvas;
       // Cap the effect texture to ~2 megapixels on Retina / large projectors.
       const scale = Math.min(1, 1920 / Math.max(source.width, source.height),
@@ -140,7 +177,17 @@ export function createOpticalPipeline() {
       gl.uniform2fv(uniforms['centers[0]'], centers);
       gl.uniform1fv(uniforms['weights[0]'], weights);
       gl.uniform1f(uniforms.radius, Math.max(0.15, field.radius));
-      gl.uniform1f(uniforms.amplitude, field.amplitude);
+      gl.uniform1f(uniforms.amplitude, breathingAmplitude);
+      wellCenters.fill(0);
+      const count = Math.min(8, gravityCenters.length);
+      for (let i = 0; i < count; i++) {
+        wellCenters[i * 2] = gravityCenters[i].x;
+        wellCenters[i * 2 + 1] = 1 - gravityCenters[i].y;
+      }
+      gl.uniform2fv(uniforms['wellCenters[0]'], wellCenters);
+      gl.uniform1i(uniforms.wellCount, count);
+      gl.uniform1f(uniforms.wellStrength, gravityStrength);
+      gl.uniform1f(uniforms.wellRadius, Math.max(0.1, gravity.radius));
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       target.save();
       target.setTransform(1, 0, 0, 1, 0, 0);

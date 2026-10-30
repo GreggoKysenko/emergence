@@ -103,6 +103,29 @@ test('presets predating Spatial Breathing retain their original scene', () => {
   assert.equal(parsed.appearance.spatialBreathing.strength, appearance.spatialBreathing.strength);
 });
 
+test('gravitational well settings round-trip independently of breathing', () => {
+  const saved = preset();
+  saved.appearance.spatialBreathing.enabled = false;
+  saved.appearance.gravitationalWell = { enabled: true, alignToVortices: false, strength: 0.5, radius: 0.6 };
+  const parsed = parsePreset(JSON.stringify(saved), schema);
+  assert.deepEqual(parsed.appearance.gravitationalWell, saved.appearance.gravitationalWell);
+  assert.equal(parsed.appearance.spatialBreathing.enabled, false);
+});
+
+test('older presets load with gravitational lensing disabled', () => {
+  const saved = preset();
+  delete (saved.appearance as Partial<typeof appearance>).gravitationalWell;
+  assert.equal(parsePreset(JSON.stringify(saved), schema).appearance.gravitationalWell.enabled, false);
+});
+
+test('invalid gravitational strengths and radii are rejected', () => {
+  for (const [key, value] of [['strength', 1], ['radius', 0], ['radius', 2]] as const) {
+    const saved = preset();
+    saved.appearance.gravitationalWell[key] = value;
+    assert.throws(() => parsePreset(JSON.stringify(saved), schema), /gravitational well/);
+  }
+});
+
 test('unsafe optical fields are rejected before applying a preset', () => {
   for (const [key, value] of [['radius', 0], ['strength', 3], ['attack', 0], ['release', 20]] as const) {
     const saved = preset();

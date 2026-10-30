@@ -49,6 +49,9 @@ export function parsePreset(text: string, schema: PresetSchema): Preset {
   const suppliedAppearance = record(input.appearance, 'appearance');
   // Older presets predate the static atmosphere layer.
   const settings = copyShape({ ...suppliedAppearance,
+    gravitationalWell: suppliedAppearance.gravitationalWell === undefined
+      ? { ...schema.appearance.gravitationalWell, enabled: false }
+      : suppliedAppearance.gravitationalWell,
     spatialBreathing: suppliedAppearance.spatialBreathing === undefined
       ? { ...schema.appearance.spatialBreathing, enabled: false }
       : { alignToVortices: true, centerX: 0.5, centerY: 0.5,
@@ -67,6 +70,9 @@ export function parsePreset(text: string, schema: PresetSchema): Preset {
     },
   }, schema.appearance, 'appearance') as typeof appearance;
   const breathing = settings.spatialBreathing;
+  if (settings.gravitationalWell.strength > 0.65 || settings.gravitationalWell.radius < 0.1 || settings.gravitationalWell.radius > 1.5) {
+    throw new Error('Invalid gravitational well settings.');
+  }
   if (breathing.centerX > 1 || breathing.centerY > 1 || breathing.strength > 2 || breathing.radius < 0.15 || breathing.radius > 2
     || breathing.ambientRate > 0.2
     || breathing.ambientAmount > 1 || breathing.bassReactivity > 1

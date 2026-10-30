@@ -156,6 +156,34 @@ export function createAppearancePanel() {
   breathingNote.textContent = 'Render-only pressure fields follow active vortices when aligned; otherwise distortion and grain interference share the independent center. Ambient breathing works without audio; Sub / Kick adds smoothed pressure. Toggle and parameter changes ease in. Strength 0 bypasses immediately.';
   breathing.append(exaggerate, subtle, breathingNote, opticalStatus);
 
+  const gravity = group('Gravitational well');
+  const gravityLabel = document.createElement('label');
+  const gravityToggle = document.createElement('input');
+  gravityToggle.type = 'checkbox';
+  gravityToggle.checked = appearance.gravitationalWell.enabled;
+  gravityToggle.addEventListener('change', () => { appearance.gravitationalWell.enabled = gravityToggle.checked; });
+  refreshers.push(() => { gravityToggle.checked = appearance.gravitationalWell.enabled; });
+  gravityLabel.append(gravityToggle, ' Enabled');
+  const locationLabel = document.createElement('label');
+  locationLabel.className = 'appearance-color';
+  const location = document.createElement('select');
+  location.add(new Option('Active vortices', 'vortices'));
+  location.add(new Option('Screen center', 'center'));
+  const refreshLocation = () => { location.value = appearance.gravitationalWell.alignToVortices ? 'vortices' : 'center'; };
+  refreshLocation();
+  refreshers.push(refreshLocation);
+  location.addEventListener('change', () => { appearance.gravitationalWell.alignToVortices = location.value === 'vortices'; });
+  locationLabel.append('Well location', location);
+  gravity.append(gravityLabel, locationLabel);
+  numberControl(gravity, 'Strength (0 = bypass)', () => appearance.gravitationalWell.strength,
+    value => { appearance.gravitationalWell.strength = value; }, 0, 0.65, 0.01);
+  numberControl(gravity, 'Radius / short side', () => appearance.gravitationalWell.radius,
+    value => { appearance.gravitationalWell.radius = value; }, 0.1, 1.5, 0.01);
+  const gravityNote = document.createElement('p');
+  gravityNote.className = 'analysis-note';
+  gravityNote.textContent = 'Visual lensing only. Pipeline: simulation → breathing → gravitational well → display. Disable breathing to inspect gravity on its own.';
+  gravity.append(gravityNote);
+
   numbers('Ribbon', appearance.ribbon, [
     ['minimumWidth', 'Minimum width ×', 0, 3, 0.05],
     ['maximumWidth', 'Maximum width ×', 0, 8, 0.05],

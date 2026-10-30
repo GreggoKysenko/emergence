@@ -17,6 +17,13 @@ export const appearance = {
     release: 3.05,
   },
 
+  gravitationalWell: {
+    enabled: false,
+    alignToVortices: true, // False places one well at the screen center.
+    strength: 0.35, // 0–0.65; visual inward compression, not a simulation force.
+    radius: 0.35, // Fraction of the viewport's shorter dimension.
+  },
+
   atmosphere: {
     densityInfluence: 0.58,
     dustScaleReactivity: 0.088, // Maximum fractional scale expansion from bass / transients.
