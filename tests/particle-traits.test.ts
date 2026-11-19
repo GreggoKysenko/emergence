@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createParticleTraits } from '../src/particle.ts';
+import { createParticleTraits } from '../src/core/particle.ts';
 
 test('each trait is sampled independently within the intended range', () => {
   const samples = [0, 0.5, 0.999999];

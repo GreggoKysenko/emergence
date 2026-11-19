@@ -1,5 +1,5 @@
-import { smoothValue } from './spatial-breathing';
-import { densityField } from './density-field';
+import { smoothValue } from './core/spatial-breathing';
+import { densityField } from './core/density-field';
 import { appearance } from '../appearance.config';
 
 // A cached opaque plate, refreshed on settings changes or each local minute.

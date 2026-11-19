@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createLifeRules } from '../src/life.ts';
-import type { Particle } from '../src/particle.ts';
+import { createLifeRules } from '../src/core/life.ts';
+import type { Particle } from '../src/core/particle.ts';
 
 const particle = (id: number, x = 100): Particle => ({
   id, x, y: 100, vx: 0, vy: 0, radius: 3, history: [], bornAt: 0,

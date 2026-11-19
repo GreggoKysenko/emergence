@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { applyMappings, audioSignals, transientPulse, transientSpawnCount } from '../src/modulation.ts';
+import { applyMappings, audioSignals, transientPulse, transientSpawnCount } from '../src/core/modulation.ts';
 
 const base = {
   vortexStrength: 80, interactionRadius: 60, repulsionStrength: 100,

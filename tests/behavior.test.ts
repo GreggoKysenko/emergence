@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createBehavior, updateBehavior, behaviorResponse } from '../src/behavior.ts';
+import { createBehavior, updateBehavior, behaviorResponse } from '../src/core/behavior.ts';
 
 test('zero and full birth chances are exact and independent', () => {
   const none = createBehavior({ rebel: 0, mutant: 0, unstable: 0 }, 0, () => 0);

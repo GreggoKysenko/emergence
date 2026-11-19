@@ -3,7 +3,7 @@ import test from 'node:test';
 import {
   bandPower, createFeatureTracker, frequencyBands, powerToDb,
   spectralFlux, spectrumPower, waveformPower,
-} from '../src/audio-analysis.ts';
+} from '../src/core/audio-analysis.ts';
 
 const fftSize = 4096;
 const sampleRate = 48000;

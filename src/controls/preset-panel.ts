@@ -1,7 +1,7 @@
-import { appearance } from '../appearance.config';
-import { audioSources, visualTargets } from './modulation';
-import { parsePreset } from './presets';
-import type { Preset, PresetSchema } from './presets';
+import { appearance } from '../../appearance.config';
+import { audioSources, visualTargets } from '../core/modulation';
+import { parsePreset } from '../presets';
+import type { Preset, PresetSchema } from '../presets';
 import type { createModulationPanel } from './modulation-panel';
 import type { createAppearancePanel } from './appearance-panel';
 

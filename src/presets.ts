@@ -1,5 +1,5 @@
 import type { appearance } from '../appearance.config';
-import type { Mapping } from './modulation';
+import type { Mapping } from './core/modulation';
 
 export type Preset = {
   version: 1;

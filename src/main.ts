@@ -2,26 +2,26 @@ import p5 from "p5";
 import { appearance } from "../appearance.config";
 import { createOpticalPipeline } from "./optical-pipeline";
 import { createBackgroundLayer } from "./background";
-import { createAppearancePanel } from "./appearance-panel";
-import { createPresetPanel } from "./preset-panel";
-import type { Particle } from "./particle";
+import { createAppearancePanel } from "./controls/appearance-panel";
+import { createPresetPanel } from "./controls/preset-panel";
+import type { Particle } from "./core/particle";
 import {
   createParticleTraits,
   recordParticlePosition,
   updateParticle,
-} from "./particle";
-import { moveVortex, vortexForce } from "../tests/vortex";
-import type { Vortex } from "../tests/vortex";
-import { repulsionForces } from "./repulsion";
-import { attractionForces } from "./attraction";
+} from "./core/particle";
+import { moveVortex, vortexForce } from "./core/vortex";
+import type { Vortex } from "./core/vortex";
+import { repulsionForces } from "./core/repulsion";
+import { attractionForces } from "./core/attraction";
 import "./style.css";
 import { createAudioInput } from "./audio";
-import { applyMappings, audioSignals, transientSpawnCount } from "./modulation";
-import { createModulationPanel } from "./modulation-panel";
-import { createParameterFeedback } from "./parameter-feedback";
-import { createLifeRules, lifeSettings } from "./life";
+import { applyMappings, audioSignals, transientSpawnCount } from "./core/modulation";
+import { createModulationPanel } from "./controls/modulation-panel";
+import { createParameterFeedback } from "./controls/parameter-feedback";
+import { createLifeRules, lifeSettings } from "./core/life";
 import { drawParticle, particleConcentrations } from "./particle-renderer";
-import { createBehavior, updateBehavior, behaviorResponse } from "./behavior";
+import { createBehavior, updateBehavior, behaviorResponse } from "./core/behavior";
 
 const fullscreenButton =
   document.querySelector<HTMLButtonElement>("#toggle-fullscreen")!;

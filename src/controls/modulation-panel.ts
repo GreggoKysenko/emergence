@@ -1,5 +1,5 @@
-import { audioSources, visualTargets } from './modulation';
-import type { AudioSignals, Mapping } from './modulation';
+import { audioSources, visualTargets } from '../core/modulation';
+import type { AudioSignals, Mapping } from '../core/modulation';
 
 export function createModulationPanel() {
   const toggle = document.querySelector<HTMLInputElement>('#show-modulation')!;

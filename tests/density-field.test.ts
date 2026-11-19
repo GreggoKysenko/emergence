@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { densityField, densityVisibility } from '../src/density-field.ts';
+import { densityField, densityVisibility } from '../src/core/density-field.ts';
 
 test('density stays normalized, varies spatially, and evolves continuously', () => {
   const values = new Set<number>();

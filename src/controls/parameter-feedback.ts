@@ -1,4 +1,4 @@
-import type { VisualParameters, VisualTarget } from './modulation';
+import type { VisualParameters, VisualTarget } from '../core/modulation';
 
 const sliderIds: Record<VisualTarget, string> = {
   vortexStrength: 'vortex-strength',

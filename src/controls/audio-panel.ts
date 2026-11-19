@@ -1,5 +1,5 @@
-import { frequencyBands } from './audio-analysis';
-import type { AudioFeatures } from './audio-analysis';
+import { frequencyBands } from '../core/audio-analysis';
+import type { AudioFeatures } from '../core/audio-analysis';
 
 const bandColors = ['#9bafbd', '#a6b9ab', '#c2b39a', '#b3a4be'];
 const floorDb = -90;

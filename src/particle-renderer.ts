@@ -1,5 +1,5 @@
 import type p5 from "p5";
-import type { Particle } from "./particle";
+import type { Particle } from "./core/particle";
 import { appearance } from "../appearance.config";
 
 export function particleConcentrations(particles: Particle[]): number[] {

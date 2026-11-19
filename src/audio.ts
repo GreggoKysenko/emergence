@@ -1,7 +1,7 @@
-import { createFeatureTracker } from './audio-analysis';
-import type { AudioFeatures } from './audio-analysis';
-import { createAudioPanel } from './audio-panel';
-import { transientPulse } from './modulation';
+import { createFeatureTracker } from './core/audio-analysis';
+import type { AudioFeatures } from './core/audio-analysis';
+import { createAudioPanel } from './controls/audio-panel';
+import { transientPulse } from './core/modulation';
 
 export function createAudioInput() {
   const showAudio = document.querySelector<HTMLInputElement>('#show-audio')!;

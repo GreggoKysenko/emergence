@@ -1,4 +1,4 @@
-import { appearance } from '../appearance.config';
+import { appearance } from '../../appearance.config';
 
 export function createAppearancePanel() {
   const panel = document.querySelector<HTMLElement>('#appearance-section')!;

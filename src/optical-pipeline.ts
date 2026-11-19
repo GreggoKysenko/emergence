@@ -1,5 +1,5 @@
-import { createBreathingState, smoothValue } from './spatial-breathing';
-import type { BreathingSettings } from './spatial-breathing';
+import { createBreathingState, smoothValue } from './core/spatial-breathing';
+import type { BreathingSettings } from './core/spatial-breathing';
 
 export type GravitationalWellSettings = {
   enabled: boolean;
