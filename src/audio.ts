@@ -13,8 +13,6 @@ export function createAudioInput() {
   const fileInput = document.querySelector<HTMLInputElement>('#audio-file')!;
   const sourceSelect = document.querySelector<HTMLSelectElement>('#audio-source')!;
   const deviceSelect = document.querySelector<HTMLSelectElement>('#audio-device')!;
-  const connectButton = document.querySelector<HTMLButtonElement>('#audio-connect')!;
-  const disconnectButton = document.querySelector<HTMLButtonElement>('#audio-disconnect')!;
   const status = document.querySelector<HTMLElement>('#audio-status')!;
   const onsetThreshold = document.querySelector<HTMLInputElement>('#onset-threshold')!;
   const onsetThresholdValue = document.querySelector<HTMLOutputElement>('#onset-threshold-value')!;
@@ -82,7 +80,7 @@ export function createAudioInput() {
     liveSource = undefined;
     stream?.getTracks().forEach(track => track.stop());
     stream = undefined;
-    disconnectButton.disabled = true;
+    deviceSelect.value = "";
     resetAnalysis();
   }
 
@@ -90,9 +88,11 @@ export function createAudioInput() {
     if (!navigator.mediaDevices?.enumerateDevices) return;
     const devices = await navigator.mediaDevices.enumerateDevices();
     const selected = deviceSelect.value;
-    deviceSelect.replaceChildren(new Option('Default input', ''));
+    deviceSelect.replaceChildren(new Option('No input', ''), new Option('Default input', 'default'));
     devices.filter(device => device.kind === 'audioinput').forEach((device, index) => {
-      deviceSelect.add(new Option(device.label || `Audio input ${index + 1}`, device.deviceId));
+      if (device.deviceId && device.deviceId !== 'default') {
+        deviceSelect.add(new Option(device.label || `Audio input ${index + 1}`, device.deviceId));
+      }
     });
     if ([...deviceSelect.options].some(option => option.value === selected)) deviceSelect.value = selected;
   }
@@ -103,28 +103,33 @@ export function createAudioInput() {
     const live = sourceSelect.value === 'live';
     fileInput.hidden = player.hidden = live;
     document.querySelector<HTMLLabelElement>('label[for="audio-file"]')!.hidden = live;
-    deviceSelect.hidden = connectButton.hidden = disconnectButton.hidden = !live;
+    deviceSelect.hidden = !live;
     document.querySelector<HTMLLabelElement>('label[for="audio-device"]')!.hidden = !live;
     if (fileSource && analyser) {
       fileSource.disconnect();
       fileSource.connect(context!.destination);
       if (!live) fileSource.connect(analyser);
     }
-    status.textContent = live ? 'Select an input, then connect. Live input is not played through speakers.'
+    status.textContent = live ? 'Select an input to connect. Live input is not played through speakers.'
       : 'Choose a local MP3 or WAV, then press play.';
     if (live) void refreshDevices().catch(() => {});
   });
 
-  connectButton.addEventListener('click', async () => {
+  deviceSelect.addEventListener('change', async () => {
+    const selectedDevice = deviceSelect.value;
     stopInput();
+    if (!selectedDevice) {
+      status.textContent = 'Input disconnected.';
+      return;
+    }
+    deviceSelect.value = selectedDevice;
     const request = connectionRequest;
-    connectButton.disabled = true;
     status.textContent = 'Connecting input…';
     try {
       if (!navigator.mediaDevices?.getUserMedia) throw new Error('Live input requires HTTPS or localhost.');
       await enableAudio();
       const captured = await navigator.mediaDevices.getUserMedia({ audio: {
-        ...(deviceSelect.value ? { deviceId: { exact: deviceSelect.value } } : {}),
+        ...(selectedDevice !== 'default' ? { deviceId: { exact: selectedDevice } } : {}),
         echoCancellation: false, noiseSuppression: false, autoGainControl: false,
       } });
       if (request !== connectionRequest) {
@@ -134,13 +139,12 @@ export function createAudioInput() {
       stream = captured;
       liveSource = context!.createMediaStreamSource(stream);
       liveSource.connect(analyser!);
-      disconnectButton.disabled = false;
       resetAnalysis();
       status.textContent = `Listening: ${stream.getAudioTracks()[0]?.label || 'audio input'}`;
       stream.getAudioTracks().forEach(track => track.addEventListener('ended', () => {
         if (stream !== captured) return;
         stopInput();
-        status.textContent = 'Input disconnected. Connect again to resume.';
+        status.textContent = 'Input disconnected. Select an input to resume.';
       }));
       await refreshDevices().catch(() => {});
     } catch (error) {
@@ -148,17 +152,7 @@ export function createAudioInput() {
         stopInput();
         status.textContent = `Could not connect input: ${error instanceof Error ? error.message : 'check device permissions'}`;
       }
-    } finally {
-      connectButton.disabled = false;
     }
-  });
-  disconnectButton.addEventListener('click', () => {
-    stopInput();
-    status.textContent = 'Input disconnected.';
-  });
-  deviceSelect.addEventListener('change', () => {
-    stopInput();
-    status.textContent = 'Input selected. Press Connect input to start.';
   });
   navigator.mediaDevices?.addEventListener('devicechange', () => { void refreshDevices().catch(() => {}); });
   window.addEventListener('pagehide', stopInput);

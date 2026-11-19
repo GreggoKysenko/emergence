@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Emergent Ecosystem</title>
   </head>
-  <body>
+  <body class="ui-hidden">
     <div class="controls">
       <div class="parameter-control">
         <label for="vortex-count">Vortex count</label>
@@ -76,9 +76,7 @@
         <label for="audio-source">Source</label>
         <select id="audio-source"><option value="file">Music file</option><option value="live">Audio interface / microphone</option></select>
         <label for="audio-device" hidden>Input device</label>
-        <select id="audio-device" hidden><option value="">Default input</option></select>
-        <button id="audio-connect" type="button" hidden>Connect input</button>
-        <button id="audio-disconnect" type="button" hidden disabled>Disconnect</button>
+        <select id="audio-device" hidden><option value="">No input</option><option value="default">Default input</option></select>
         <label for="audio-file">Music file</label>
         <input id="audio-file" type="file" accept="audio/*,.mp3,.wav" />
         <audio id="audio-player" controls preload="metadata"></audio>

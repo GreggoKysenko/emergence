@@ -225,7 +225,6 @@ export function createAppearancePanel() {
   numberControl(background, 'Gradient scale', () => appearance.atmosphere.gradientScale, value => { appearance.atmosphere.gradientScale = value; }, 0.3, 2, 0.05);
   numberControl(background, 'Gradient center X', () => appearance.atmosphere.centerX, value => { appearance.atmosphere.centerX = value; }, 0, 1, 0.01);
   numberControl(background, 'Gradient center Y', () => appearance.atmosphere.centerY, value => { appearance.atmosphere.centerY = value; }, 0, 1, 0.01);
-  numberControl(background, 'Grain intensity', () => appearance.atmosphere.noiseIntensity, value => { appearance.atmosphere.noiseIntensity = value; }, 0, 128, 0.1);
 
   numberControl(background, 'Dust erosion (%)', () => appearance.atmosphere.densityInfluence * 100,
     value => { appearance.atmosphere.densityInfluence = value / 100; }, 0, 100, 1);
@@ -235,6 +234,7 @@ export function createAppearancePanel() {
     value => { appearance.atmosphere.dustScaleReactivity = value / 100; }, 0, 10, 0.1);
   numberControl(background, 'Dust evolution (units/s)', () => appearance.atmosphere.densityDriftSpeed,
     value => { appearance.atmosphere.densityDriftSpeed = value; }, 0, 0.05, 0.001);
+  numberControl(background, 'Grain intensity', () => appearance.atmosphere.noiseIntensity, value => { appearance.atmosphere.noiseIntensity = value; }, 0, 128, 0.1);
   numberControl(background, 'Grain density', () => appearance.atmosphere.noiseDensity,
     value => { appearance.atmosphere.noiseDensity = value; }, 0, 1, 0.01);
   numberControl(background, 'Grain softness', () => appearance.atmosphere.noiseSoftness,
