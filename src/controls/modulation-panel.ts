@@ -1,7 +1,8 @@
+import type { Settings } from '../settings/simulation';
 import { audioSources, visualTargets } from '../core/modulation';
 import type { AudioSignals, Mapping } from '../core/modulation';
 
-export function createModulationPanel() {
+export function createModulationPanel(settings: Settings) {
   const toggle = document.querySelector<HTMLInputElement>('#show-modulation')!;
   const panel = document.querySelector<HTMLElement>('#modulation-section')!;
   const enabled = document.querySelector<HTMLInputElement>('#enable-modulation')!;
@@ -15,6 +16,8 @@ export function createModulationPanel() {
     document.body.classList.toggle('modulation-visible', toggle.checked);
   });
   document.body.classList.toggle('modulation-visible', toggle.checked);
+  enabled.checked = settings.modulation.enabled;
+  enabled.addEventListener('change', () => { settings.modulation.enabled = enabled.checked; });
 
   function addRow(mapping: Mapping) {
     const row = document.createElement('tr');
@@ -66,8 +69,11 @@ export function createModulationPanel() {
       },
     };
     rows.push(entry);
+    settings.modulation.rows.push(mapping);
     row.querySelector('button')!.addEventListener('click', () => {
-      rows.splice(rows.indexOf(entry), 1);
+      const index = rows.indexOf(entry);
+      rows.splice(index, 1);
+      settings.modulation.rows.splice(index, 1);
       row.remove();
     });
     list.append(row);
@@ -89,26 +95,19 @@ export function createModulationPanel() {
       row.refresh();
     }
   });
-  addRow({"source": "lowMids", "target": "attractionRadius", "intensity": 0.52} );
-  addRow({"source": "sub", "target": "vortexStrength", "intensity": 0.77} );
-  addRow({"source": "highs", "target": "repulsionStrength", "intensity": 0.64} );
-  addRow({"source": "transient", "target": "spawnParticles", "intensity": 0.3} );
-  addRow({"source": "sub", "target": "attractionStrength", "intensity": 0.26} );
-  addRow({"source": "transient", "target": "trailLength", "intensity": 0.7} );
+  const initialRows = settings.modulation.rows.splice(0);
+  for (const mapping of initialRows) addRow(mapping);
 
   return {
-    getPreset() {
-      return { enabled: enabled.checked, rows: rows.map(row => ({ ...row.mapping })) };
-    },
-    loadPreset(preset: { enabled: boolean; rows: Mapping[] }) {
+    refresh() {
       rows.length = 0;
       list.replaceChildren();
-      for (const mapping of preset.rows) addRow({ ...mapping });
-      enabled.checked = preset.enabled;
+      const mappings = settings.modulation.rows.splice(0);
+      for (const mapping of mappings) addRow(mapping);
+      enabled.checked = settings.modulation.enabled;
     },
-    read(signals: AudioSignals): Mapping[] {
+    render(signals: AudioSignals): void {
       for (const row of rows) row.meter.value = signals[row.mapping.source];
-      return enabled.checked ? rows.map(row => row.mapping) : [];
     },
   };
 }

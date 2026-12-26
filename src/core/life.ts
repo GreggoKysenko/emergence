@@ -7,10 +7,18 @@ export const lifeSettings = {
   newbornCooldown: 2,
 };
 
+/** Create independent contact history for one simulation.
+ * Only a newly touching pair gets a reproduction attempt; continued overlap does
+ * not produce another attempt until the particles separate and touch again.
+ */
 export function createLifeRules() {
   let previousContacts = new Set<string>();
 
   return {
+    /** Return birth positions and update parent cooldowns, without creating particles.
+     * `now` and particle timestamps use the same clock in seconds. Population
+     * limits, cooldowns and imminent expiration are checked before each attempt.
+     */
     update(particles: Particle[], now: number, maxPopulation: number, random = Math.random) {
       const contacts = new Set<string>();
       const encounters: [Particle, Particle][] = [];

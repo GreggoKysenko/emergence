@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createBreathingState, smoothValue } from '../src/core/spatial-breathing.ts';
-import { appearance } from '../appearance.config.ts';
+import { appearance } from '../src/settings/appearance.ts';
 
 // Fixed signal fixture: visual startup presets may change independently.
 const settings = () => ({ ...structuredClone(appearance.spatialBreathing),

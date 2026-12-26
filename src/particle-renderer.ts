@@ -1,6 +1,6 @@
 import type p5 from "p5";
 import type { Particle } from "./core/particle";
-import { appearance } from "../appearance.config";
+import { appearance } from "./settings/appearance";
 
 export function particleConcentrations(particles: Particle[]): number[] {
   const concentrations = particles.map(() => 0);

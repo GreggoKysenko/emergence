@@ -1,4 +1,6 @@
-import type { appearance } from '../appearance.config';
+import { audioSources, visualTargets } from './core/modulation.ts';
+import type { Settings } from './settings/simulation';
+import type { appearance } from './settings/appearance';
 import type { Mapping } from './core/modulation';
 
 export type Preset = {
@@ -16,6 +18,52 @@ export type PresetSchema = {
   sources: readonly string[];
   targets: readonly string[];
 };
+
+// Validation is independent of editor inputs so the same preset can run without UI.
+export const controlRanges: PresetSchema['controls'] = {
+  'vortex-count': { min: 1, max: 8, step: 1 },
+  'vortex-strength': { min: 0, max: 300, step: 1 },
+  'interaction-radius': { min: 0, max: 200, step: 1 },
+  'repulsion-strength': { min: 0, max: 300, step: 1 },
+  'attraction-radius': { min: 0, max: 400, step: 1 },
+  'attraction-strength': { min: 0, max: 150, step: 1 },
+  'trail-length': { min: 2, max: 180, step: 1 },
+  'onset-threshold': { min: 0.25, max: 4, step: 0.05 },
+  'rebel-chance': { min: 0, max: 100, step: 1, default: 0 },
+  'mutant-chance': { min: 0, max: 100, step: 1, default: 0 },
+  'unstable-chance': { min: 0, max: 100, step: 1, default: 0 },
+};
+
+export function createPresetSchema(appearanceDefaults: typeof appearance): PresetSchema {
+  return {
+    appearance: structuredClone(appearanceDefaults),
+    controls: controlRanges,
+    sources: audioSources.map(source => source.id),
+    targets: [...visualTargets.map(target => target.id), 'spawnParticles'],
+  };
+}
+
+export function capturePreset(name: string, settings: Settings, appearanceState: typeof appearance): Preset {
+  return {
+    version: 1,
+    name: name.trim() || 'Emergent ecosystem',
+    appearance: structuredClone(appearanceState),
+    controls: { ...settings.controls },
+    modulation: structuredClone(settings.modulation),
+  };
+}
+
+// Apply only a fully validated preset. Preserve nested appearance object identities
+// because the appearance controls retain references to those objects.
+export function applyPreset(preset: Preset, settings: Settings, appearanceState: typeof appearance): void {
+  appearanceState.background = preset.appearance.background;
+  for (const key of ['atmosphere', 'spatialBreathing', 'gravitationalWell', 'layers', 'colors', 'concentration', 'brightness', 'size', 'glow', 'ribbon', 'threads'] as const) {
+    Object.assign(appearanceState[key], structuredClone(preset.appearance[key]));
+  }
+  Object.assign(settings.controls, preset.controls);
+  settings.modulation.enabled = preset.modulation.enabled;
+  settings.modulation.rows = structuredClone(preset.modulation.rows);
+}
 
 function record(value: unknown, path: string): Record<string, unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error(`Missing or invalid ${path}.`);

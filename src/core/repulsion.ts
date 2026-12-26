@@ -1,5 +1,10 @@
 import type { Particle } from './particle';
 
+/**
+ * Calculate the raw separation force for every particle at the current positions.
+ * The result has the same order as particles; a nonpositive radius disables the
+ * interaction. Per-particle traits and behavior are applied by the caller.
+ */
 export function repulsionForces(
   particles: Particle[],
   interactionRadius: number,

@@ -1,5 +1,11 @@
 import type { Particle } from './particle';
 
+/**
+ * Calculate pairwise attraction from a single snapshot of particle positions.
+ * The attraction band lies between the repulsion radius and attraction radius;
+ * each returned vector corresponds to the particle at the same array index.
+ * Each pair is visited once, so the raw forces are equal and opposite.
+ */
 export function attractionForces(
   particles: Particle[],
   interactionRadius: number,

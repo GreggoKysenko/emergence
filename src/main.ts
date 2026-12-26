@@ -1,5 +1,7 @@
+import { createSettings } from "./settings/simulation";
+import { bindSettingsControls } from "./controls/settings-controls";
 import p5 from "p5";
-import { appearance } from "../appearance.config";
+import { appearance } from "./settings/appearance";
 import { createOpticalPipeline } from "./optical-pipeline";
 import { createBackgroundLayer } from "./background";
 import { createAppearancePanel } from "./controls/appearance-panel";
@@ -70,11 +72,13 @@ window.addEventListener("keydown", (event) => {
     document.activeElement.blur();
 });
 
-const audio = createAudioInput();
-const modulation = createModulationPanel();
+const settings = createSettings();
+const settingsControls = bindSettingsControls(settings);
+const audio = createAudioInput(settings);
+const modulation = createModulationPanel(settings);
 const parameterFeedback = createParameterFeedback();
 const appearancePanel = createAppearancePanel();
-createPresetPanel(modulation, appearancePanel);
+createPresetPanel(settings, settingsControls, modulation, appearancePanel);
 
 new p5((sketch: p5) => {
   const background = createBackgroundLayer();
@@ -221,9 +225,9 @@ new p5((sketch: p5) => {
       traits: createParticleTraits(() => sketch.random()),
       behavior: createBehavior(
         {
-          rebel: Number(behaviorSliders.rebel.value),
-          mutant: Number(behaviorSliders.mutant.value),
-          unstable: Number(behaviorSliders.unstable.value),
+          rebel: settings.controls["rebel-chance"],
+          mutant: settings.controls["mutant-chance"],
+          unstable: settings.controls["unstable-chance"],
         },
         now,
         () => sketch.random(),
@@ -256,7 +260,7 @@ new p5((sketch: p5) => {
     // Avoid a large jump when returning to an inactive browser tab.
     const deltaSeconds = Math.min(sketch.deltaTime / 1000, 0.05);
     simulationTime += deltaSeconds;
-    const vortices = vortexPool.slice(0, Number(vortexCountSlider.value));
+    const vortices = vortexPool.slice(0, settings.controls["vortex-count"]);
     for (const vortex of vortices) {
       moveVortex(vortex, simulationTime, sketch.width, sketch.height);
     }
@@ -279,7 +283,8 @@ new p5((sketch: p5) => {
       deltaSeconds,
       textureCenters,
     );
-    const mappings = modulation.read(signals);
+    modulation.render(signals);
+    const mappings = settings.modulation.enabled ? settings.modulation.rows : [];
     const births = transientSpawnCount(mappings);
     for (let event = 0; event < audioFrame.onsets; event++) {
       for (let i = 0; i < births; i++) {
@@ -310,12 +315,12 @@ new p5((sketch: p5) => {
 
     const parameters = applyMappings(
       {
-        vortexStrength: Number(strengthSlider.value),
-        interactionRadius: Number(radiusSlider.value),
-        repulsionStrength: Number(repulsionSlider.value),
-        attractionRadius: Number(attractionRadiusSlider.value),
-        attractionStrength: Number(attractionSlider.value),
-        trailLength: Number(trailSlider.value),
+        vortexStrength: settings.controls["vortex-strength"],
+        interactionRadius: settings.controls["interaction-radius"],
+        repulsionStrength: settings.controls["repulsion-strength"],
+        attractionRadius: settings.controls["attraction-radius"],
+        attractionStrength: settings.controls["attraction-strength"],
+        trailLength: settings.controls["trail-length"],
       },
       signals,
       mappings,

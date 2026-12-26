@@ -1,3 +1,4 @@
+// Half-open frequency bands in hertz; the upper limit is exclusive.
 export const frequencyBands = [
   { name: 'Sub / Kick', low: 20, high: 120 },
   { name: 'Low-mids', low: 120, high: 500 },
@@ -5,21 +6,27 @@ export const frequencyBands = [
   { name: 'Highs', low: 4000, high: 16000 },
 ];
 
+/** Convert linear power to decibels, representing silence as negative infinity. */
 export function powerToDb(power: number): number {
   return power > 0 ? 10 * Math.log10(power) : -Infinity;
 }
 
+/** Mean square of time-domain samples; its decibel value is the RMS level. */
 export function waveformPower(samples: Float32Array): number {
   let sum = 0;
   for (const sample of samples) sum += sample * sample;
   return samples.length ? sum / samples.length : 0;
 }
 
+/** Convert analyser decibel bins back to linear power for aggregation. */
 export function spectrumPower(spectrumDb: Float32Array): Float32Array {
   // Decibels are logarithmic: convert to linear power before summing energy.
   return Float32Array.from(spectrumDb, db => Number.isFinite(db) ? 10 ** (db / 10) : 0);
 }
 
+/** Sum FFT power bins in [lowHz, highHz), excluding DC and unavailable bins.
+ * fftSize and sampleRate determine the spacing between frequency bins.
+ */
 export function bandPower(
   powers: Float32Array,
   sampleRate: number,
@@ -36,6 +43,9 @@ export function bandPower(
   return sum;
 }
 
+/** Measure positive change in spectral magnitude relative to current magnitude.
+ * The DC bin is ignored; a silent current spectrum yields zero.
+ */
 export function spectralFlux(current: Float32Array, previous: Float32Array): number {
   let rise = 0;
   let total = 0;
@@ -49,6 +59,7 @@ export function spectralFlux(current: Float32Array, previous: Float32Array): num
   return total > 0 ? rise / total : 0;
 }
 
+/** Per-frame bands and levels in dB, normalized flux, and an onset flag. */
 export type AudioFeatures = {
   bandsDb: number[];
   rmsDb: number;
@@ -57,6 +68,11 @@ export type AudioFeatures = {
   onset: boolean;
 };
 
+/** Create independent audio analysis history for one input stream.
+ * The tracker compares consecutive spectra, smooths power and flux baselines,
+ * and detects onsets after a startup delay and a minimum gap between events.
+ * Reset it when the source changes or the analysis timeline is interrupted.
+ */
 export function createFeatureTracker() {
   let previous: Float32Array | undefined;
   let longTermPower = 0;

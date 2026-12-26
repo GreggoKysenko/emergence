@@ -1,3 +1,4 @@
+/** A drifting force center; position and radius are in canvas pixels. */
 export type Vortex = {
   x: number;
   y: number;
@@ -10,6 +11,7 @@ export type Vortex = {
   driftY: number; // Vertical drift frequency in radians per second.
 };
 
+/** Update the center and radius in place for the given elapsed simulation time. */
 export function moveVortex(vortex: Vortex, time: number, width: number, height: number): void {
   // Each center drifts within its own region. Time is in seconds.
   vortex.x = width * (vortex.homeX + 0.15 * Math.sin(time * vortex.driftX + vortex.phase));
@@ -17,6 +19,11 @@ export function moveVortex(vortex: Vortex, time: number, width: number, height: 
   vortex.radius = Math.min(width, height) * 0.45;
 }
 
+/** Sample the inward and rotational force at a canvas position.
+ * Radius controls falloff (half strength at one radius); the softened distance
+ * avoids a singularity at the center. The returned vector is not yet adjusted
+ * by an individual particle’s traits or behavior.
+ */
 export function vortexForce(x: number, y: number, vortex: Vortex) {
   const dx = x - vortex.x;
   const dy = y - vortex.y;

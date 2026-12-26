@@ -1,9 +1,10 @@
+import type { Settings } from './settings/simulation';
 import { createFeatureTracker } from './core/audio-analysis';
 import type { AudioFeatures } from './core/audio-analysis';
 import { createAudioPanel } from './controls/audio-panel';
 import { transientPulse } from './core/modulation';
 
-export function createAudioInput() {
+export function createAudioInput(settings: Settings) {
   const showAudio = document.querySelector<HTMLInputElement>('#show-audio')!;
   const section = document.querySelector<HTMLElement>('#audio-section')!;
   showAudio.addEventListener('change', () => {
@@ -212,7 +213,7 @@ export function createAudioInput() {
     analyser.getFloatFrequencyData(spectrum);
     analyser.getFloatTimeDomainData(waveform);
     const features = tracker.analyse(
-      spectrum, waveform, context.sampleRate, Math.min(dt, 0.25), Number(onsetThreshold.value),
+      spectrum, waveform, context.sampleRate, Math.min(dt, 0.25), settings.controls['onset-threshold'],
     );
     latestFeatures = features;
     if (features.onset) {

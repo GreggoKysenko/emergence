@@ -1,6 +1,6 @@
 import { smoothValue } from './core/spatial-breathing';
 import { densityField } from './core/density-field';
-import { appearance } from '../appearance.config';
+import { appearance } from './settings/appearance';
 
 // A cached opaque plate, refreshed on settings changes or each local minute.
 // Fine, bounded grain also dithers the very low contrast gradient.

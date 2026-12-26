@@ -1,12 +1,14 @@
 const fade = (t: number) => t * t * t * (t * (t * 6 - 15) + 10);
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 
+// Deterministic lattice values make repeated samples at the same coordinates stable.
 function hash(x: number, y: number, z: number) {
   let h = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(z, 1442695041);
   h = Math.imul(h ^ (h >>> 13), 1274126177);
   return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
 }
 
+// Interpolate the eight surrounding lattice values using a smooth fade on each axis.
 function noise(x: number, y: number, z: number) {
   const ix = Math.floor(x), iy = Math.floor(y), iz = Math.floor(z);
   const fx = fade(x - ix), fy = fade(y - iy), fz = fade(z - iz);
@@ -34,6 +36,9 @@ function fractal(x: number, y: number, time: number) {
   return value / total;
 }
 
+/** Sample a deterministic 0–1 density at spatial coordinates and a time coordinate.
+ * Warping the input before summing octaves creates irregular, branching formations.
+ */
 export function densityField(x: number, y: number, time: number) {
   const warpX = noise(x * 0.8 + 17.3, y * 0.8 + 39.7, time + 11.1) - 0.5;
   const warpY = noise(x * 0.8 + 53.1, y * 0.8 + 7.9, time + 28.3) - 0.5;
@@ -42,6 +47,7 @@ export function densityField(x: number, y: number, time: number) {
   return Math.max(0, Math.min(1, (field - 0.3) / 0.4));
 }
 
+/** Blend from full visibility at zero influence to the sampled density at one. */
 export function densityVisibility(density: number, influence: number) {
   return (1 - influence) + influence * density;
 }

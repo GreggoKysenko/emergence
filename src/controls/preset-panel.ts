@@ -1,11 +1,13 @@
-import { appearance } from '../../appearance.config';
-import { audioSources, visualTargets } from '../core/modulation';
-import { parsePreset } from '../presets';
-import type { Preset, PresetSchema } from '../presets';
+import { appearance } from '../settings/appearance';
+import { applyPreset, capturePreset, createPresetSchema, parsePreset } from '../presets';
+import type { Settings } from '../settings/simulation';
+import type { bindSettingsControls } from './settings-controls';
 import type { createModulationPanel } from './modulation-panel';
 import type { createAppearancePanel } from './appearance-panel';
 
 export function createPresetPanel(
+  settings: Settings,
+  settingsControls: ReturnType<typeof bindSettingsControls>,
   modulation: ReturnType<typeof createModulationPanel>,
   appearancePanel: ReturnType<typeof createAppearancePanel>,
 ) {
@@ -14,28 +16,10 @@ export function createPresetPanel(
   const load = document.querySelector<HTMLButtonElement>('#load-preset')!;
   const file = document.querySelector<HTMLInputElement>('#preset-file')!;
   const status = document.querySelector<HTMLElement>('#preset-status')!;
-  const controlIds = ['vortex-count', 'vortex-strength', 'interaction-radius', 'repulsion-strength',
-    'attraction-radius', 'attraction-strength', 'trail-length', 'onset-threshold',
-    'rebel-chance', 'mutant-chance', 'unstable-chance'];
-  const controls = controlIds.map(id => document.querySelector<HTMLInputElement>(`#${id}`)!);
-  const schema: PresetSchema = {
-    appearance: structuredClone(appearance),
-    controls: Object.fromEntries(controls.map(input => [input.id, {
-      min: Number(input.min), max: Number(input.max), step: Number(input.step || 1),
-      ...(input.id.endsWith('-chance') ? { default: 0 } : {}),
-    }])),
-    sources: audioSources.map(source => source.id),
-    targets: [...visualTargets.map(target => target.id), 'spawnParticles'],
-  };
+  const schema = createPresetSchema(appearance);
 
   save.addEventListener('click', () => {
-    const preset: Preset = {
-      version: 1,
-      name: name.value.trim() || 'Emergent ecosystem',
-      appearance: structuredClone(appearance),
-      controls: Object.fromEntries(controls.map(input => [input.id, Number(input.value)])),
-      modulation: modulation.getPreset(),
-    };
+    const preset = capturePreset(name.value, settings, appearance);
     const url = URL.createObjectURL(new Blob([JSON.stringify(preset, null, 2)], { type: 'application/json' }));
     const link = document.createElement('a');
     link.href = url;
@@ -53,16 +37,9 @@ export function createPresetPanel(
     if (!selected) return;
     try {
       const preset = parsePreset(await selected.text(), schema);
-      // Preserve nested object identities: appearance controls hold references to them.
-      appearance.background = preset.appearance.background;
-      for (const key of ['atmosphere', 'spatialBreathing', 'gravitationalWell', 'layers', 'colors', 'concentration', 'brightness', 'size', 'glow', 'ribbon', 'threads'] as const) {
-        Object.assign(appearance[key], preset.appearance[key]);
-      }
-      for (const input of controls) {
-        input.value = String(preset.controls[input.id]);
-        input.dispatchEvent(new Event('input', { bubbles: true }));
-      }
-      modulation.loadPreset(preset.modulation);
+      applyPreset(preset, settings, appearance);
+      settingsControls.refresh();
+      modulation.refresh();
       appearancePanel.refresh();
       name.value = preset.name;
       status.textContent = `Loaded: ${preset.name}`;

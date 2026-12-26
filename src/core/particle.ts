@@ -1,5 +1,6 @@
 import type { ParticleBehavior } from './behavior';
 
+/** Individual force sensitivities, fixed at birth; 1 represents the normal response. */
 export type ParticleTraits = {
   attraction: number;
   repulsion: number;
@@ -15,6 +16,10 @@ export function createParticleTraits(random = Math.random): ParticleTraits {
   };
 }
 
+/** Mutable simulation state. Positions and radii are pixels, velocities are
+ * pixels per second, and lifecycle timestamps share a clock measured in seconds.
+ * History is retained for trail rendering and does not affect movement.
+ */
 export type Particle = {
   id: number;
   x: number;
@@ -30,6 +35,7 @@ export type Particle = {
   reproduceAfter: number; // Earliest time this particle can reproduce.
 };
 
+/** Append a trail sample and discard the oldest samples beyond the requested limit. */
 export function recordParticlePosition(
   particle: Particle,
   maxPositions: number,
@@ -43,6 +49,10 @@ export function recordParticlePosition(
   while (particle.history.length > maxPositions) particle.history.shift();
 }
 
+/** Advance a particle in place using force, elapsed seconds and canvas bounds.
+ * Boundary cushions add inward acceleration and extra damping before a particle
+ * reaches a wall; behavior can adjust the global drag through dragMultiplier.
+ */
 export function updateParticle(
   particle: Particle,
   deltaSeconds: number,

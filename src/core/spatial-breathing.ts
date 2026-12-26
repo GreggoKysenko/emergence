@@ -1,3 +1,4 @@
+/** Parameters for the visual distortion and its response to bass energy. */
 export type BreathingSettings = {
   enabled: boolean;
   strength: number;
@@ -9,11 +10,18 @@ export type BreathingSettings = {
   release: number;
 };
 
+/** Exponentially approach a target using elapsed time and a time constant in seconds.
+ * The exponential form gives consistent smoothing across different frame rates.
+ */
 export function smoothValue(current: number, target: number, dt: number, seconds: number) {
   return current + (target - current) * -Math.expm1(-Math.max(0, dt) / Math.max(0.001, seconds));
 }
 
 // State belongs to the optical pass, never to particles or their history.
+/** Create the evolving visual-only breathing state for one optical pipeline.
+ * Each update smooths settings and bass, advances the ambient oscillator, then
+ * returns bounded distortion amplitude, radius, texture phase and grain pulse.
+ */
 export function createBreathingState() {
   let phase = 0;
   let bass = 0;

@@ -1,5 +1,6 @@
 import type { AudioFeatures } from './audio-analysis';
 
+// IDs are used in saved mappings; labels are used by the editor.
 export const audioSources = [
   { id: 'sub', label: 'Sub / Kick' },
   { id: 'lowMids', label: 'Low-mids' },
@@ -11,6 +12,7 @@ export const audioSources = [
   { id: 'energy', label: 'Long-term energy' },
 ] as const;
 
+// Target bounds define both the modulation scale and the final clamping range.
 export const visualTargets = [
   { id: 'vortexStrength', label: 'Vortex strength', min: 0, max: 300 },
   { id: 'interactionRadius', label: 'Repulsion radius', min: 0, max: 200 },
@@ -24,8 +26,10 @@ export type AudioSource = typeof audioSources[number]['id'];
 export type VisualTarget = typeof visualTargets[number]['id'];
 export type AudioSignals = Record<AudioSource, number>;
 export type VisualParameters = Record<VisualTarget, number>;
+/** Intensity is a fraction of the target range; spawn mappings use tenths for 0–10 particles. */
 export type Mapping = { source: AudioSource; target: VisualTarget | 'spawnParticles'; intensity: number };
 
+/** Combine transient-to-spawn routes into a bounded whole number per onset. */
 export function transientSpawnCount(mappings: Mapping[]): number {
   const count = mappings.reduce((sum, mapping) => sum + (
     mapping.source === 'transient' && mapping.target === 'spawnParticles'
@@ -39,11 +43,16 @@ function dbLevel(db: number): number {
   return Number.isFinite(db) ? Math.max(0, Math.min(1, (db + 72) / 60)) : 0;
 }
 
+/** Convert time since an onset into a short, exponentially decaying 0–1 signal. */
 export function transientPulse(ageSeconds: number): number {
   // An immediate attack and ~200 ms tail, rather than a sustained switch.
   return ageSeconds >= 0 && ageSeconds < 0.25 ? Math.exp(-ageSeconds / 0.065) : 0;
 }
 
+/** Normalize measured audio features into the signals consumed by mappings.
+ * Band and level values use a fixed decibel range; flux and transient are already
+ * normalized by their respective analysis steps.
+ */
 export function audioSignals(features: AudioFeatures, transient: number): AudioSignals {
   return {
     sub: dbLevel(features.bandsDb[0]),
@@ -57,6 +66,10 @@ export function audioSignals(features: AudioFeatures, transient: number): AudioS
   };
 }
 
+/** Add each continuous audio route to a copy of the base parameters.
+ * Multiple routes add together; final values are clamped to target bounds and
+ * trail length is rounded. Spawn routes are handled separately on onset events.
+ */
 export function applyMappings(base: VisualParameters, signals: AudioSignals, mappings: Mapping[]): VisualParameters {
   const result = { ...base };
   for (const mapping of mappings) {
