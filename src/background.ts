@@ -1,10 +1,10 @@
 import { smoothValue } from './core/spatial-breathing';
 import { densityField } from './core/density-field';
-import { appearance } from './settings/appearance';
+import type { AppearanceSettings } from './settings/appearance';
 
 // A cached opaque plate, refreshed on settings changes or each local minute.
 // Fine, bounded grain also dithers the very low contrast gradient.
-export function createBackgroundLayer() {
+export function createBackgroundLayer(appearance: AppearanceSettings) {
   const plate = document.createElement('canvas');
   const context = plate.getContext('2d')!;
   const mask = document.createElement('canvas');

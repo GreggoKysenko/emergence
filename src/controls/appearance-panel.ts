@@ -1,6 +1,6 @@
-import { appearance } from '../settings/appearance';
+import type { AppearanceSettings } from '../settings/appearance';
 
-export function createAppearancePanel() {
+export function createAppearancePanel(appearance: AppearanceSettings) {
   const panel = document.querySelector<HTMLElement>('#appearance-section')!;
   const toggle = document.querySelector<HTMLInputElement>('#show-appearance')!;
   const content = document.querySelector<HTMLElement>('#appearance-settings')!;

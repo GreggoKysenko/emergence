@@ -1,8 +1,8 @@
-import type { Settings } from '../settings/simulation';
+import type { ModulationSettings } from '../settings/modulation';
 import { audioSources, visualTargets } from '../core/modulation';
 import type { AudioSignals, Mapping } from '../core/modulation';
 
-export function createModulationPanel(settings: Settings) {
+export function createModulationPanel(settings: ModulationSettings) {
   const toggle = document.querySelector<HTMLInputElement>('#show-modulation')!;
   const panel = document.querySelector<HTMLElement>('#modulation-section')!;
   const enabled = document.querySelector<HTMLInputElement>('#enable-modulation')!;
@@ -16,8 +16,8 @@ export function createModulationPanel(settings: Settings) {
     document.body.classList.toggle('modulation-visible', toggle.checked);
   });
   document.body.classList.toggle('modulation-visible', toggle.checked);
-  enabled.checked = settings.modulation.enabled;
-  enabled.addEventListener('change', () => { settings.modulation.enabled = enabled.checked; });
+  enabled.checked = settings.enabled;
+  enabled.addEventListener('change', () => { settings.enabled = enabled.checked; });
 
   function addRow(mapping: Mapping) {
     const row = document.createElement('tr');
@@ -69,11 +69,11 @@ export function createModulationPanel(settings: Settings) {
       },
     };
     rows.push(entry);
-    settings.modulation.rows.push(mapping);
+    settings.rows.push(mapping);
     row.querySelector('button')!.addEventListener('click', () => {
       const index = rows.indexOf(entry);
       rows.splice(index, 1);
-      settings.modulation.rows.splice(index, 1);
+      settings.rows.splice(index, 1);
       row.remove();
     });
     list.append(row);
@@ -95,16 +95,16 @@ export function createModulationPanel(settings: Settings) {
       row.refresh();
     }
   });
-  const initialRows = settings.modulation.rows.splice(0);
+  const initialRows = settings.rows.splice(0);
   for (const mapping of initialRows) addRow(mapping);
 
   return {
     refresh() {
       rows.length = 0;
       list.replaceChildren();
-      const mappings = settings.modulation.rows.splice(0);
+      const mappings = settings.rows.splice(0);
       for (const mapping of mappings) addRow(mapping);
-      enabled.checked = settings.modulation.enabled;
+      enabled.checked = settings.enabled;
     },
     render(signals: AudioSignals): void {
       for (const row of rows) row.meter.value = signals[row.mapping.source];

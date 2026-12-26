@@ -1,7 +1,6 @@
-import { createSettings } from "./settings/simulation";
+import { createSettings } from "./settings";
 import { bindSettingsControls } from "./controls/settings-controls";
 import p5 from "p5";
-import { appearance } from "./settings/appearance";
 import { createOpticalPipeline } from "./optical-pipeline";
 import { createBackgroundLayer } from "./background";
 import { createAppearancePanel } from "./controls/appearance-panel";
@@ -73,15 +72,16 @@ window.addEventListener("keydown", (event) => {
 });
 
 const settings = createSettings();
-const settingsControls = bindSettingsControls(settings);
-const audio = createAudioInput(settings);
-const modulation = createModulationPanel(settings);
+const { simulation, appearance } = settings;
+const settingsControls = bindSettingsControls(simulation);
+const audio = createAudioInput(simulation);
+const modulation = createModulationPanel(settings.modulation);
 const parameterFeedback = createParameterFeedback();
-const appearancePanel = createAppearancePanel();
+const appearancePanel = createAppearancePanel(appearance);
 createPresetPanel(settings, settingsControls, modulation, appearancePanel);
 
 new p5((sketch: p5) => {
-  const background = createBackgroundLayer();
+  const background = createBackgroundLayer(appearance);
   const optics = createOpticalPipeline();
   const opticalStatus = document.querySelector<HTMLElement>("#optical-status")!;
   opticalStatus.textContent = optics.available
@@ -225,9 +225,9 @@ new p5((sketch: p5) => {
       traits: createParticleTraits(() => sketch.random()),
       behavior: createBehavior(
         {
-          rebel: settings.controls["rebel-chance"],
-          mutant: settings.controls["mutant-chance"],
-          unstable: settings.controls["unstable-chance"],
+          rebel: simulation["rebel-chance"],
+          mutant: simulation["mutant-chance"],
+          unstable: simulation["unstable-chance"],
         },
         now,
         () => sketch.random(),
@@ -260,7 +260,7 @@ new p5((sketch: p5) => {
     // Avoid a large jump when returning to an inactive browser tab.
     const deltaSeconds = Math.min(sketch.deltaTime / 1000, 0.05);
     simulationTime += deltaSeconds;
-    const vortices = vortexPool.slice(0, settings.controls["vortex-count"]);
+    const vortices = vortexPool.slice(0, simulation["vortex-count"]);
     for (const vortex of vortices) {
       moveVortex(vortex, simulationTime, sketch.width, sketch.height);
     }
@@ -315,12 +315,12 @@ new p5((sketch: p5) => {
 
     const parameters = applyMappings(
       {
-        vortexStrength: settings.controls["vortex-strength"],
-        interactionRadius: settings.controls["interaction-radius"],
-        repulsionStrength: settings.controls["repulsion-strength"],
-        attractionRadius: settings.controls["attraction-radius"],
-        attractionStrength: settings.controls["attraction-strength"],
-        trailLength: settings.controls["trail-length"],
+        vortexStrength: simulation["vortex-strength"],
+        interactionRadius: simulation["interaction-radius"],
+        repulsionStrength: simulation["repulsion-strength"],
+        attractionRadius: simulation["attraction-radius"],
+        attractionStrength: simulation["attraction-strength"],
+        trailLength: simulation["trail-length"],
       },
       signals,
       mappings,
@@ -398,9 +398,9 @@ new p5((sketch: p5) => {
       recordParticlePosition(particle, parameters.trailLength);
     });
 
-    const concentrations = particleConcentrations(particles);
+    const concentrations = particleConcentrations(particles, appearance);
     particles.forEach((particle, i) => {
-      drawParticle(sketch, particle, now, concentrations[i]);
+      drawParticle(appearance, sketch, particle, now, concentrations[i]);
     });
 
     optics.render(

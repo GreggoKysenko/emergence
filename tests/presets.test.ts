@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { appearance } from '../src/settings/appearance.ts';
+import { createAppearanceSettings } from '../src/settings/appearance.ts';
 import { parsePreset } from '../src/presets.ts';
 
+const appearance = createAppearanceSettings();
 const schema = {
   appearance: structuredClone(appearance),
   controls: {
@@ -145,19 +146,19 @@ test('older atmosphere presets preserve their appearance without the density fie
 
 test('shared preset operations apply and capture settings without editor controls', async () => {
   const { applyPreset, capturePreset, createPresetSchema } = await import('../src/presets.ts');
-  const { createSettings } = await import('../src/settings/simulation.ts');
+  const { createSettings } = await import('../src/settings/index.ts');
   const settings = createSettings();
-  const liveAppearance = structuredClone(appearance);
+  const liveAppearance = settings.appearance;
   const colorReference = liveAppearance.colors;
-  const input = capturePreset('  Test  ', settings, liveAppearance);
+  const input = capturePreset('  Test  ', settings);
   input.controls['vortex-count'] = 5;
   input.modulation.enabled = false;
   input.modulation.rows = [{ source: 'transient', target: 'spawnParticles', intensity: 0.6 }];
   input.appearance.colors.sparse = [10, 20, 30];
   const parsed = parsePreset(JSON.stringify(input), createPresetSchema(appearance));
-  applyPreset(parsed, settings, liveAppearance);
+  applyPreset(parsed, settings);
   assert.equal(liveAppearance.colors, colorReference);
-  assert.deepEqual(capturePreset('Test', settings, liveAppearance), parsed);
+  assert.deepEqual(capturePreset('Test', settings), parsed);
   parsed.modulation.rows[0].intensity = 0;
   parsed.appearance.colors.sparse[0] = 99;
   assert.equal(settings.modulation.rows[0].intensity, 0.6);

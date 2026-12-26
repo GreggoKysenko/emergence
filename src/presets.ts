@@ -1,19 +1,19 @@
 import { audioSources, visualTargets } from './core/modulation.ts';
-import type { Settings } from './settings/simulation';
-import type { appearance } from './settings/appearance';
+import type { Settings } from './settings';
+import type { AppearanceSettings } from './settings/appearance';
 import type { Mapping } from './core/modulation';
 
 export type Preset = {
   version: 1;
   name: string;
-  appearance: typeof appearance;
+  appearance: AppearanceSettings;
   controls: Record<string, number>;
   modulation: { enabled: boolean; rows: Mapping[] };
 };
 
 type ControlRange = { min: number; max: number; step: number; default?: number };
 export type PresetSchema = {
-  appearance: typeof appearance;
+  appearance: AppearanceSettings;
   controls: Record<string, ControlRange>;
   sources: readonly string[];
   targets: readonly string[];
@@ -34,7 +34,7 @@ export const controlRanges: PresetSchema['controls'] = {
   'unstable-chance': { min: 0, max: 100, step: 1, default: 0 },
 };
 
-export function createPresetSchema(appearanceDefaults: typeof appearance): PresetSchema {
+export function createPresetSchema(appearanceDefaults: AppearanceSettings): PresetSchema {
   return {
     appearance: structuredClone(appearanceDefaults),
     controls: controlRanges,
@@ -43,24 +43,24 @@ export function createPresetSchema(appearanceDefaults: typeof appearance): Prese
   };
 }
 
-export function capturePreset(name: string, settings: Settings, appearanceState: typeof appearance): Preset {
+export function capturePreset(name: string, settings: Settings): Preset {
   return {
     version: 1,
     name: name.trim() || 'Emergent ecosystem',
-    appearance: structuredClone(appearanceState),
-    controls: { ...settings.controls },
+    appearance: structuredClone(settings.appearance),
+    controls: { ...settings.simulation },
     modulation: structuredClone(settings.modulation),
   };
 }
 
 // Apply only a fully validated preset. Preserve nested appearance object identities
 // because the appearance controls retain references to those objects.
-export function applyPreset(preset: Preset, settings: Settings, appearanceState: typeof appearance): void {
-  appearanceState.background = preset.appearance.background;
+export function applyPreset(preset: Preset, settings: Settings): void {
+  settings.appearance.background = preset.appearance.background;
   for (const key of ['atmosphere', 'spatialBreathing', 'gravitationalWell', 'layers', 'colors', 'concentration', 'brightness', 'size', 'glow', 'ribbon', 'threads'] as const) {
-    Object.assign(appearanceState[key], structuredClone(preset.appearance[key]));
+    Object.assign(settings.appearance[key], structuredClone(preset.appearance[key]));
   }
-  Object.assign(settings.controls, preset.controls);
+  Object.assign(settings.simulation, preset.controls);
   settings.modulation.enabled = preset.modulation.enabled;
   settings.modulation.rows = structuredClone(preset.modulation.rows);
 }
@@ -116,7 +116,7 @@ export function parsePreset(text: string, schema: PresetSchema): Preset {
       densityDriftSpeed: 0.008,
       ...record(suppliedAppearance.atmosphere, 'appearance.atmosphere'),
     },
-  }, schema.appearance, 'appearance') as typeof appearance;
+  }, schema.appearance, 'appearance') as AppearanceSettings;
   const breathing = settings.spatialBreathing;
   if (settings.gravitationalWell.strength > 0.65 || settings.gravitationalWell.radius < 0.1 || settings.gravitationalWell.radius > 1.5) {
     throw new Error('Invalid gravitational well settings.');

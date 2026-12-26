@@ -1,6 +1,5 @@
-import { appearance } from '../settings/appearance';
 import { applyPreset, capturePreset, createPresetSchema, parsePreset } from '../presets';
-import type { Settings } from '../settings/simulation';
+import type { Settings } from '../settings';
 import type { bindSettingsControls } from './settings-controls';
 import type { createModulationPanel } from './modulation-panel';
 import type { createAppearancePanel } from './appearance-panel';
@@ -16,10 +15,10 @@ export function createPresetPanel(
   const load = document.querySelector<HTMLButtonElement>('#load-preset')!;
   const file = document.querySelector<HTMLInputElement>('#preset-file')!;
   const status = document.querySelector<HTMLElement>('#preset-status')!;
-  const schema = createPresetSchema(appearance);
+  const schema = createPresetSchema(settings.appearance);
 
   save.addEventListener('click', () => {
-    const preset = capturePreset(name.value, settings, appearance);
+    const preset = capturePreset(name.value, settings);
     const url = URL.createObjectURL(new Blob([JSON.stringify(preset, null, 2)], { type: 'application/json' }));
     const link = document.createElement('a');
     link.href = url;
@@ -37,7 +36,7 @@ export function createPresetPanel(
     if (!selected) return;
     try {
       const preset = parsePreset(await selected.text(), schema);
-      applyPreset(preset, settings, appearance);
+      applyPreset(preset, settings);
       settingsControls.refresh();
       modulation.refresh();
       appearancePanel.refresh();

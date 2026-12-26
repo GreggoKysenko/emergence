@@ -1,8 +1,8 @@
 import type p5 from "p5";
 import type { Particle } from "./core/particle";
-import { appearance } from "./settings/appearance";
+import type { AppearanceSettings } from "./settings/appearance";
 
-export function particleConcentrations(particles: Particle[]): number[] {
+export function particleConcentrations(particles: Particle[], appearance: AppearanceSettings): number[] {
   const concentrations = particles.map(() => 0);
   const neighborhoodRadius = appearance.concentration.radius;
   for (let i = 0; i < particles.length; i++) {
@@ -21,6 +21,7 @@ export function particleConcentrations(particles: Particle[]): number[] {
 }
 
 export function drawParticle(
+  appearance: AppearanceSettings,
   sketch: p5,
   particle: Particle,
   now: number,
