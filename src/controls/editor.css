@@ -1,0 +1,203 @@
+.controls {
+  position: fixed;
+  top: 16px;
+  left: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  max-width: calc(100vw - 230px);
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  color: #ddd;
+  background: #202020;
+  font: 14px system-ui, sans-serif;
+}
+
+.controls output {
+  min-width: 3ch;
+  font-variant-numeric: tabular-nums;
+}
+
+.parameter-control { display: grid; grid-template-columns: 148px auto; column-gap: 10px; row-gap: 2px; }
+.parameter-control > label { grid-column: 1 / -1; font-size: 12px; }
+.parameter-fader { position: relative; display: block; width: 148px; height: 24px; }
+.parameter-fader input { appearance: none; width: 100%; height: 24px; margin: 0; background: transparent; cursor: pointer; }
+.parameter-fader input::-webkit-slider-runnable-track { height: 4px; background: #606060; border-radius: 2px; }
+.parameter-fader input::-moz-range-track { height: 4px; background: #606060; border-radius: 2px; }
+.parameter-fader input::-webkit-slider-thumb { appearance: none; width: 14px; height: 14px; margin-top: -5px; border-radius: 50%; background: #ddd; }
+.parameter-fader input::-moz-range-thumb { width: 14px; height: 14px; border: 0; border-radius: 50%; background: #ddd; }
+.parameter-fader input:focus-visible { outline: 1px solid #9bc9e5; outline-offset: 2px; }
+.fader-overlay { position: absolute; top: 0; bottom: 0; left: 7px; right: 7px; pointer-events: none; }
+.modulation-range { position: absolute; top: 10px; height: 4px; background: #8bc9ed; opacity: 0.75; }
+.effective-marker { position: absolute; top: 4px; width: 2px; height: 16px; background: #9bd9ff; transform: translateX(-50%); }
+.parameter-values { align-self: center; min-width: 3ch; white-space: nowrap; font-size: 12px; font-variant-numeric: tabular-nums; }
+.parameter-values output { color: #ccc; }
+.fader-legend { flex-basis: 100%; color: #999; font-size: 11px; }
+.behavior-controls { flex-basis: 100%; }
+.behavior-controls summary { cursor: pointer; font-size: 12px; }
+.behavior-sliders { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 10px; }
+
+.debug-toggle,
+.audio-controls {
+  position: fixed;
+  padding: 10px 14px;
+  color: #ddd;
+  background: #202020;
+  font: 14px system-ui, sans-serif;
+}
+
+.debug-toggle {
+  top: 16px;
+  right: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.audio-controls {
+  bottom: 16px;
+  left: 16px;
+  right: 16px;
+  border: 1px solid #ffffff14;
+  max-height: 60vh;
+  overflow-y: auto;
+}
+
+.audio-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.audio-toolbar input { max-width: 100%; }
+.audio-toolbar audio { width: 280px; max-width: 100%; height: 32px; }
+
+#audio-analysis summary {
+  cursor: pointer;
+  padding: 12px 0 4px;
+}
+
+#audio-analysis summary span,
+.analysis-note,
+.analysis-caption,
+.band-reading small,
+.onset-reading small {
+  color: #999;
+  font-size: 12px;
+}
+
+#audio-analysis summary span { margin-left: 12px; }
+.analysis-content { padding-top: 12px; }
+.analysis-caption { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+#audio-spectrum { width: 100%; height: 180px; margin-top: 4px; }
+.analysis-readings { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+.analysis-readings h2 { font-size: 13px; font-weight: 500; margin: 8px 0; }
+.band-reading { display: grid; grid-template-columns: minmax(120px, 1fr) minmax(50px, 1fr) 90px; align-items: center; gap: 12px; margin: 8px 0; }
+.band-reading span { color: var(--band-color, #ddd); }
+.band-reading small { display: block; margin-top: 2px; }
+.band-reading meter { width: 100%; accent-color: var(--band-color, #aab7c1); }
+.band-reading input[type="range"] { width: 100%; min-width: 0; margin: 0; }
+.band-reading output { text-align: right; font: 12px ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+.analysis-note { line-height: 1.5; margin-bottom: 0; }
+.onset-reading { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
+#onset-lamp { padding: 5px 8px; border: 1px solid #ffffff24; border-radius: 4px; font-variant-numeric: tabular-nums; }
+#onset-lamp.active { background: #d5e3d9; color: #161c18; }
+
+#audio-status {
+  color: #aaa;
+  overflow-wrap: anywhere;
+}
+
+.modulation-panel {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  width: 500px;
+  max-width: calc(100vw - 62px);
+  max-height: 55vh;
+  overflow-y: auto;
+  padding: 14px;
+  border: 1px solid #ffffff14;
+  color: #ddd;
+  background: #202020;
+  font: 13px system-ui, sans-serif;
+}
+
+.modulation-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; }
+.modulation-heading h2 { font-size: 14px; font-weight: 500; margin: 0; }
+.mapping-table-wrap { overflow-x: auto; margin-bottom: 12px; }
+.mapping-table { width: 100%; border-collapse: collapse; text-align: left; }
+.mapping-table th { color: #aaa; font-weight: 400; padding-bottom: 8px; }
+.mapping-table td { padding: 6px 8px 6px 0; vertical-align: top; }
+.mapping-table select { width: 150px; }
+.mapping-table select, .modulation-panel button { color: #ddd; background: #303030; border: 1px solid #555; border-radius: 4px; padding: 5px; font: inherit; }
+.modulation-panel button { cursor: pointer; }
+.mapping-table meter { display: block; width: 100%; height: 6px; margin-top: 6px; }
+.mapping-table input[type="range"] { display: block; width: 90px; margin: 0; }
+.mapping-table output { display: block; margin-top: 4px; color: #aaa; font-size: 11px; font-variant-numeric: tabular-nums; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+.appearance-panel {
+  position: fixed;
+  left: 16px;
+  top: 170px;
+  width: 360px;
+  max-width: calc(100vw - 62px);
+  max-height: calc(100vh - 220px);
+  overflow-y: auto;
+  z-index: 3;
+  padding: 14px;
+  border: 1px solid #ffffff24;
+  color: #ddd;
+  background: #202020;
+  font: 13px system-ui, sans-serif;
+}
+.appearance-panel h2 { margin: 0; font-size: 14px; font-weight: 500; }
+.appearance-panel details { border-top: 1px solid #ffffff18; margin-top: 12px; padding-top: 10px; }
+.appearance-panel summary { cursor: pointer; margin-bottom: 10px; }
+.appearance-layers { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0; }
+.appearance-setting { display: grid; grid-template-columns: minmax(0, 1fr) 110px 42px; align-items: center; gap: 8px; margin: 10px 0; font-size: 12px; }
+.appearance-setting input { width: 100%; min-width: 0; margin: 0; }
+.appearance-setting output { text-align: right; font-variant-numeric: tabular-nums; color: #aaa; }
+.appearance-color { display: flex; align-items: center; justify-content: space-between; margin: 8px 0; }
+.appearance-color input { width: 46px; height: 28px; padding: 0; border: 0; background: transparent; cursor: pointer; }
+.appearance-panel button { color: #ddd; background: #303030; border: 1px solid #555; border-radius: 4px; padding: 5px 8px; font: inherit; cursor: pointer; }
+.preset-controls { display: flex; flex-wrap: wrap; gap: 6px; width: 160px; }
+.preset-controls input[type="text"] { box-sizing: border-box; width: 100%; min-width: 0; }
+.preset-controls input[type="text"], .preset-controls button { color: #ddd; background: #303030; border: 1px solid #555; border-radius: 4px; padding: 5px; font: 12px system-ui, sans-serif; }
+.preset-controls button { cursor: pointer; }
+#preset-status { width: 100%; font-size: 11px; color: #aaa; overflow-wrap: anywhere; }
+
+@media (min-width: 1000px) {
+  body.modulation-visible .audio-controls { right: 560px; }
+  body.modulation-visible .analysis-readings { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 999px) {
+  .modulation-panel { top: 125px; bottom: auto; max-height: 30vh; z-index: 1; }
+  body.modulation-visible .audio-controls { max-height: 30vh; }
+}
+
+@media (max-width: 600px) {
+  .analysis-readings { grid-template-columns: 1fr; gap: 12px; }
+  .controls {
+    top: 64px;
+    max-width: calc(100vw - 60px);
+    max-height: 35vh;
+    overflow-y: auto;
+  }
+}
+
+body.ui-hidden :is(.controls, .debug-toggle, .audio-controls, .modulation-panel, .appearance-panel) {
+  display: none !important;
+}
+.audio-toolbar select, .audio-toolbar button {
+  max-width: 100%;
+  color: #ddd;
+  background: #303030;
+  border: 1px solid #555;
+  border-radius: 4px;
+  padding: 5px;
+  font: inherit;
+}

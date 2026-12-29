@@ -1,27 +1,19 @@
 import type { SimulationSettings } from './settings/simulation';
-import { createFeatureTracker } from './core/audio-analysis';
-import type { AudioFeatures } from './core/audio-analysis';
-import { createAudioPanel } from './controls/audio-panel';
-import { transientPulse } from './core/modulation';
+import { createFeatureTracker } from './core/audio-analysis.ts';
+import type { AudioFeatures } from './core/audio-analysis.ts';
+import { transientPulse } from './core/modulation.ts';
+
+export type AudioInput = ReturnType<typeof createAudioInput>;
+
+type AudioObserver = {
+  reset(): void;
+  render(features: AudioFeatures, spectrum: Float32Array, sampleRate: number): void;
+};
 
 export function createAudioInput(settings: SimulationSettings) {
-  const showAudio = document.querySelector<HTMLInputElement>('#show-audio')!;
-  const section = document.querySelector<HTMLElement>('#audio-section')!;
-  showAudio.addEventListener('change', () => {
-    section.hidden = !showAudio.checked;
-  });
-  const player = document.querySelector<HTMLAudioElement>('#audio-player')!;
-  const fileInput = document.querySelector<HTMLInputElement>('#audio-file')!;
-  const sourceSelect = document.querySelector<HTMLSelectElement>('#audio-source')!;
-  const deviceSelect = document.querySelector<HTMLSelectElement>('#audio-device')!;
-  const status = document.querySelector<HTMLElement>('#audio-status')!;
-  const onsetThreshold = document.querySelector<HTMLInputElement>('#onset-threshold')!;
-  const onsetThresholdValue = document.querySelector<HTMLOutputElement>('#onset-threshold-value')!;
-  onsetThreshold.addEventListener('input', () => {
-    onsetThresholdValue.value = `${Number(onsetThreshold.value).toFixed(2)}×`;
-  });
+  let observer: AudioObserver | undefined;
+  let live = false;
   const tracker = createFeatureTracker();
-  const panel = createAudioPanel();
   const empty: AudioFeatures = {
     bandsDb: [-Infinity, -Infinity, -Infinity, -Infinity],
     rmsDb: -Infinity, longTermDb: -Infinity, flux: 0, onset: false,
@@ -37,7 +29,6 @@ export function createAudioInput(settings: SimulationSettings) {
   let connectionRequest = 0;
   let spectrum = new Float32Array(0);
   let waveform = new Float32Array(0);
-  let fileUrl: string | undefined;
   let lastTime: number | undefined;
   let lastDraw = 0;
 
@@ -46,13 +37,13 @@ export function createAudioInput(settings: SimulationSettings) {
     latestFeatures = empty;
     lastOnsetAt = -Infinity;
     tracker.reset();
-    panel.reset();
+    observer?.reset();
     spectrum.fill(-Infinity);
     lastTime = undefined;
   }
 
   // Reuse the analyser for both file playback and live capture.
-  async function enableAudio() {
+  async function enableAudio(player?: HTMLMediaElement) {
     if (!context) {
       context = new AudioContext();
       analyser = context.createAnalyser();
@@ -62,17 +53,29 @@ export function createAudioInput(settings: SimulationSettings) {
       spectrum = new Float32Array(analyser.frequencyBinCount);
       spectrum.fill(-Infinity);
       waveform = new Float32Array(analyser.fftSize);
+    }
+    if (player && analyser && !fileSource) {
       fileSource = context.createMediaElementSource(player);
       fileSource.connect(context.destination);
-      if (sourceSelect.value === 'file') fileSource.connect(analyser);
+      if (!live) fileSource.connect(analyser);
     }
     await context.resume();
   }
 
+  function setLiveMode(enabled: boolean) {
+    if (live === enabled) return;
+    live = enabled;
+    if (fileSource && analyser) {
+      if (live) fileSource.disconnect(analyser);
+      else fileSource.connect(analyser);
+    }
+  }
+
   function isActive() {
-    return context?.state === 'running' && (sourceSelect.value === 'live'
+    const player = fileSource?.mediaElement;
+    return context?.state === 'running' && (live
       ? !!stream?.getAudioTracks().some(track => track.readyState === 'live')
-      : !player.paused && !player.ended && !player.seeking && player.readyState >= 3);
+      : !!player && !player.paused && !player.ended && !player.seeking && player.readyState >= 3);
   }
 
   function stopInput() {
@@ -81,54 +84,17 @@ export function createAudioInput(settings: SimulationSettings) {
     liveSource = undefined;
     stream?.getTracks().forEach(track => track.stop());
     stream = undefined;
-    deviceSelect.value = "";
     resetAnalysis();
   }
 
-  async function refreshDevices() {
-    if (!navigator.mediaDevices?.enumerateDevices) return;
-    const devices = await navigator.mediaDevices.enumerateDevices();
-    const selected = deviceSelect.value;
-    deviceSelect.replaceChildren(new Option('No input', ''), new Option('Default input', 'default'));
-    devices.filter(device => device.kind === 'audioinput').forEach((device, index) => {
-      if (device.deviceId && device.deviceId !== 'default') {
-        deviceSelect.add(new Option(device.label || `Audio input ${index + 1}`, device.deviceId));
-      }
-    });
-    if ([...deviceSelect.options].some(option => option.value === selected)) deviceSelect.value = selected;
-  }
-
-  sourceSelect.addEventListener('change', () => {
+  async function connectLive(selectedDevice: string, onEnded?: () => void) {
     stopInput();
-    player.pause();
-    const live = sourceSelect.value === 'live';
-    fileInput.hidden = player.hidden = live;
-    document.querySelector<HTMLLabelElement>('label[for="audio-file"]')!.hidden = live;
-    deviceSelect.hidden = !live;
-    document.querySelector<HTMLLabelElement>('label[for="audio-device"]')!.hidden = !live;
-    if (fileSource && analyser) {
-      fileSource.disconnect();
-      fileSource.connect(context!.destination);
-      if (!live) fileSource.connect(analyser);
-    }
-    status.textContent = live ? 'Select an input to connect. Live input is not played through speakers.'
-      : 'Choose a local MP3 or WAV, then press play.';
-    if (live) void refreshDevices().catch(() => {});
-  });
-
-  deviceSelect.addEventListener('change', async () => {
-    const selectedDevice = deviceSelect.value;
-    stopInput();
-    if (!selectedDevice) {
-      status.textContent = 'Input disconnected.';
-      return;
-    }
-    deviceSelect.value = selectedDevice;
+    setLiveMode(true);
     const request = connectionRequest;
-    status.textContent = 'Connecting input…';
     try {
       if (!navigator.mediaDevices?.getUserMedia) throw new Error('Live input requires HTTPS or localhost.');
       await enableAudio();
+      if (request !== connectionRequest) return;
       const captured = await navigator.mediaDevices.getUserMedia({ audio: {
         ...(selectedDevice !== 'default' ? { deviceId: { exact: selectedDevice } } : {}),
         echoCancellation: false, noiseSuppression: false, autoGainControl: false,
@@ -141,52 +107,18 @@ export function createAudioInput(settings: SimulationSettings) {
       liveSource = context!.createMediaStreamSource(stream);
       liveSource.connect(analyser!);
       resetAnalysis();
-      status.textContent = `Listening: ${stream.getAudioTracks()[0]?.label || 'audio input'}`;
       stream.getAudioTracks().forEach(track => track.addEventListener('ended', () => {
         if (stream !== captured) return;
         stopInput();
-        status.textContent = 'Input disconnected. Select an input to resume.';
+        onEnded?.();
       }));
-      await refreshDevices().catch(() => {});
+      return stream.getAudioTracks()[0]?.label || 'audio input';
     } catch (error) {
-      if (request === connectionRequest) {
-        stopInput();
-        status.textContent = `Could not connect input: ${error instanceof Error ? error.message : 'check device permissions'}`;
-      }
+      if (request !== connectionRequest) return;
+      stopInput();
+      throw error;
     }
-  });
-  navigator.mediaDevices?.addEventListener('devicechange', () => { void refreshDevices().catch(() => {}); });
-  window.addEventListener('pagehide', stopInput);
-
-  fileInput.addEventListener('change', async () => {
-    const file = fileInput.files?.[0];
-    if (!file) return;
-    player.pause();
-    if (fileUrl) URL.revokeObjectURL(fileUrl);
-    fileUrl = URL.createObjectURL(file);
-    player.src = fileUrl;
-    resetAnalysis();
-    status.textContent = file.name;
-    try {
-      await enableAudio();
-    } catch {
-      status.textContent = 'Could not enable audio. Select the file again to retry.';
-    }
-  });
-
-  player.addEventListener('play', () => {
-    resetAnalysis();
-    void enableAudio().catch(() => {
-      player.pause();
-      status.textContent = 'Could not start audio. Try playing again.';
-    });
-  });
-  player.addEventListener('seeking', resetAnalysis);
-  player.addEventListener('emptied', resetAnalysis);
-  player.addEventListener('error', () => {
-    resetAnalysis();
-    status.textContent = 'Could not play this file. Try an MP3 or WAV file.';
-  });
+  }
 
   function update(now: number) {
     requestAnimationFrame(update);
@@ -200,7 +132,7 @@ export function createAudioInput(settings: SimulationSettings) {
       pendingOnsets = 0;
       lastTime = undefined;
       spectrum.fill(-Infinity);
-      panel.render(empty, spectrum, context?.sampleRate ?? 48000);
+      observer?.render(empty, spectrum, context?.sampleRate ?? 48000);
       return;
     }
 
@@ -220,10 +152,18 @@ export function createAudioInput(settings: SimulationSettings) {
       lastOnsetAt = performance.now();
       pendingOnsets++;
     }
-    panel.render(features, spectrum, context.sampleRate);
+    observer?.render(features, spectrum, context.sampleRate);
   }
   requestAnimationFrame(update);
   return {
+    observe(listener: AudioObserver) {
+      observer = listener;
+    },
+    resetAnalysis,
+    enableFile: (player: HTMLMediaElement) => enableAudio(player),
+    setLiveMode,
+    connectLive,
+    stopInput,
     read() {
       const playing = isActive();
       const onsets = playing ? pendingOnsets : 0;

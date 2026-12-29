@@ -1,10 +1,9 @@
-import { createSettings } from "./settings";
-import { bindSettingsControls } from "./controls/settings-controls";
-import p5 from "p5";
+import type p5 from "p5";
+import type { AudioInput } from "./audio";
+import type { createEditor } from "./controls";
+import type { Settings } from "./settings";
 import { createOpticalPipeline } from "./optical-pipeline";
 import { createBackgroundLayer } from "./background";
-import { createAppearancePanel } from "./controls/appearance-panel";
-import { createPresetPanel } from "./controls/preset-panel";
 import type { Particle } from "./core/particle";
 import {
   createParticleTraits,
@@ -15,104 +14,25 @@ import { moveVortex, vortexForce } from "./core/vortex";
 import type { Vortex } from "./core/vortex";
 import { repulsionForces } from "./core/repulsion";
 import { attractionForces } from "./core/attraction";
-import "./style.css";
-import { createAudioInput } from "./audio";
 import { applyMappings, audioSignals, transientSpawnCount } from "./core/modulation";
-import { createModulationPanel } from "./controls/modulation-panel";
-import { createParameterFeedback } from "./controls/parameter-feedback";
 import { createLifeRules, lifeSettings } from "./core/life";
 import { drawParticle, particleConcentrations } from "./particle-renderer";
 import { createBehavior, updateBehavior, behaviorResponse } from "./core/behavior";
 
-const fullscreenButton =
-  document.querySelector<HTMLButtonElement>("#toggle-fullscreen")!;
-const fullscreenStatus =
-  document.querySelector<HTMLElement>("#fullscreen-status")!;
-async function toggleFullscreen() {
-  try {
-    if (document.fullscreenElement) await document.exitFullscreen();
-    else await document.documentElement.requestFullscreen();
-    fullscreenStatus.textContent = "";
-  } catch {
-    fullscreenStatus.textContent =
-      "Fullscreen unavailable. Try your browser’s fullscreen command.";
-  }
-}
-fullscreenButton.addEventListener("click", () => {
-  void toggleFullscreen();
-});
-document.addEventListener("fullscreenchange", () => {
-  const active = !!document.fullscreenElement;
-  fullscreenButton.textContent = active
-    ? "Exit fullscreen (F)"
-    : "Enter fullscreen (F)";
-  fullscreenButton.setAttribute("aria-pressed", String(active));
-});
-
-// Keep panel preferences intact while temporarily hiding the entire interface.
-window.addEventListener("keydown", (event) => {
-  if (
-    !["KeyH", "KeyF"].includes(event.code) ||
-    event.repeat ||
-    event.ctrlKey ||
-    event.metaKey ||
-    event.altKey ||
-    (event.target instanceof Element &&
-      event.target.closest('input, textarea, select, [contenteditable="true"]'))
-  )
-    return;
-  event.preventDefault();
-  if (event.code === "KeyF") {
-    void toggleFullscreen();
-    return;
-  }
-  const hidden = document.body.classList.toggle("ui-hidden");
-  if (hidden && document.activeElement instanceof HTMLElement)
-    document.activeElement.blur();
-});
-
-const settings = createSettings();
-const { simulation, appearance } = settings;
-const settingsControls = bindSettingsControls(simulation);
-const audio = createAudioInput(simulation);
-const modulation = createModulationPanel(settings.modulation);
-const parameterFeedback = createParameterFeedback();
-const appearancePanel = createAppearancePanel(appearance);
-createPresetPanel(settings, settingsControls, modulation, appearancePanel);
-
-new p5((sketch: p5) => {
+export function setupSimulation(
+  sketch: p5,
+  settings: Settings,
+  audio: AudioInput,
+  editor?: ReturnType<typeof createEditor>,
+) {
+  const { simulation, appearance } = settings;
   const background = createBackgroundLayer(appearance);
   const optics = createOpticalPipeline();
-  const opticalStatus = document.querySelector<HTMLElement>("#optical-status")!;
-  opticalStatus.textContent = optics.available
-    ? ""
-    : "Spatial Breathing requires WebGL; showing the original scene.";
+  editor?.simulationPanel.updateOpticalStatus(optics.available);
   const particles: Particle[] = [];
   const life = createLifeRules();
   let nextParticleId = 0;
   const maxParticles = 300;
-  const behaviorSliders = {
-    rebel: document.querySelector<HTMLInputElement>("#rebel-chance")!,
-    mutant: document.querySelector<HTMLInputElement>("#mutant-chance")!,
-    unstable: document.querySelector<HTMLInputElement>("#unstable-chance")!,
-  };
-  for (const slider of Object.values(behaviorSliders)) {
-    const output = document.querySelector<HTMLOutputElement>(
-      `output[for="${slider.id}"]`,
-    )!;
-    slider.addEventListener("input", () => {
-      output.value = `${slider.value}%`;
-    });
-  }
-  const particleCount = document.querySelector<HTMLElement>("#particle-count")!;
-  const trailSlider =
-    document.querySelector<HTMLInputElement>("#trail-length")!;
-  const trailValue = document.querySelector<HTMLOutputElement>(
-    "#trail-length-value",
-  )!;
-  trailSlider.addEventListener("input", () => {
-    trailValue.value = trailSlider.value;
-  });
   const vortexPool: Vortex[] = [
     {
       x: 0,
@@ -151,62 +71,7 @@ new p5((sketch: p5) => {
       };
     }),
   ];
-  const vortexCountSlider =
-    document.querySelector<HTMLInputElement>("#vortex-count")!;
-  const vortexCountValue = document.querySelector<HTMLOutputElement>(
-    "#vortex-count-value",
-  )!;
-  vortexCountSlider.addEventListener("input", () => {
-    vortexCountValue.value = vortexCountSlider.value;
-  });
   let simulationTime = 0;
-  const strengthSlider =
-    document.querySelector<HTMLInputElement>("#vortex-strength")!;
-  const strengthValue =
-    document.querySelector<HTMLOutputElement>("#vortex-value")!;
-  const showVortex = document.querySelector<HTMLInputElement>("#show-vortex")!;
-  const radiusSlider = document.querySelector<HTMLInputElement>(
-    "#interaction-radius",
-  )!;
-  const radiusValue = document.querySelector<HTMLOutputElement>(
-    "#interaction-radius-value",
-  )!;
-  const repulsionSlider = document.querySelector<HTMLInputElement>(
-    "#repulsion-strength",
-  )!;
-  const repulsionValue = document.querySelector<HTMLOutputElement>(
-    "#repulsion-strength-value",
-  )!;
-
-  const attractionRadiusSlider =
-    document.querySelector<HTMLInputElement>("#attraction-radius")!;
-  const attractionRadiusValue = document.querySelector<HTMLOutputElement>(
-    "#attraction-radius-value",
-  )!;
-  const attractionSlider = document.querySelector<HTMLInputElement>(
-    "#attraction-strength",
-  )!;
-  const attractionValue = document.querySelector<HTMLOutputElement>(
-    "#attraction-strength-value",
-  )!;
-
-  attractionRadiusSlider.addEventListener("input", () => {
-    attractionRadiusValue.value = attractionRadiusSlider.value;
-  });
-  attractionSlider.addEventListener("input", () => {
-    attractionValue.value = attractionSlider.value;
-  });
-
-  radiusSlider.addEventListener("input", () => {
-    radiusValue.value = radiusSlider.value;
-  });
-  repulsionSlider.addEventListener("input", () => {
-    repulsionValue.value = repulsionSlider.value;
-  });
-
-  strengthSlider.addEventListener("input", () => {
-    strengthValue.value = strengthSlider.value;
-  });
 
   function createParticle(x: number, y: number) {
     if (particles.length >= maxParticles) return;
@@ -237,7 +102,7 @@ new p5((sketch: p5) => {
       expiresAt: now + sketch.random(28, 40),
       reproduceAfter: now + lifeSettings.newbornCooldown,
     });
-    particleCount.textContent = `Particles: ${particles.length} / ${maxParticles}`;
+    editor?.simulationPanel.updateParticleCount(particles.length, maxParticles);
   }
 
   sketch.setup = () => {
@@ -255,7 +120,7 @@ new p5((sketch: p5) => {
     for (let i = particles.length - 1; i >= 0; i--) {
       if (now >= particles[i].expiresAt) particles.splice(i, 1);
     }
-    particleCount.textContent = `Particles: ${particles.length} / ${maxParticles}`;
+    editor?.simulationPanel.updateParticleCount(particles.length, maxParticles);
 
     // Avoid a large jump when returning to an inactive browser tab.
     const deltaSeconds = Math.min(sketch.deltaTime / 1000, 0.05);
@@ -283,7 +148,7 @@ new p5((sketch: p5) => {
       deltaSeconds,
       textureCenters,
     );
-    modulation.render(signals);
+    editor?.modulation.render(signals);
     const mappings = settings.modulation.enabled ? settings.modulation.rows : [];
     const births = transientSpawnCount(mappings);
     for (let event = 0; event < audioFrame.onsets; event++) {
@@ -325,7 +190,7 @@ new p5((sketch: p5) => {
       signals,
       mappings,
     );
-    parameterFeedback.render(parameters);
+    editor?.parameterFeedback.render(parameters);
     for (const vortex of vortices) {
       vortex.strength = parameters.vortexStrength;
     }
@@ -341,7 +206,7 @@ new p5((sketch: p5) => {
     sketch.noStroke();
     sketch.fill(255);
 
-    if (showVortex.checked) {
+    if (editor?.simulationPanel.showVortex) {
       for (const vortex of vortices) {
         drawVortex(vortex);
       }
@@ -414,11 +279,7 @@ new p5((sketch: p5) => {
           }))
         : [{ x: 0.5, y: 0.5 }],
     );
-    const status = optics.available
-      ? ""
-      : "Optical distortions require WebGL; showing the original scene.";
-    if (opticalStatus.textContent !== status)
-      opticalStatus.textContent = status;
+    editor?.simulationPanel.updateOpticalStatus(optics.available);
   };
 
   function drawVortex(vortex: Vortex): void {
@@ -457,4 +318,4 @@ new p5((sketch: p5) => {
   sketch.windowResized = () => {
     sketch.resizeCanvas(sketch.windowWidth, sketch.windowHeight);
   };
-});
+}
