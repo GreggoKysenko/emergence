@@ -1,0 +1,150 @@
+{
+  "version": 1,
+  "name": "Emergent ecosystem",
+  "appearance": {
+    "background": 5,
+    "spatialBreathing": {
+      "alignToVortices": true,
+      "centerX": 0.5,
+      "centerY": 0.5,
+      "enabled": true,
+      "strength": 0.75,
+      "radius": 1.03,
+      "ambientRate": 0.023,
+      "ambientAmount": 0.33,
+      "bassReactivity": 1,
+      "attack": 1.15,
+      "release": 3.05
+    },
+    "gravitationalWell": {
+      "enabled": true,
+      "alignToVortices": true,
+      "strength": 0.57,
+      "radius": 1.37
+    },
+    "atmosphere": {
+      "densityInfluence": 1,
+      "dustScaleReactivity": 0.044000000000000004,
+      "densityScale": 0.45,
+      "densityDriftSpeed": 0.002,
+      "waveBodyIntensity": 31,
+      "breathingGrain": true,
+      "timeOfDay": true,
+      "gradientIntensity": 4,
+      "gradientScale": 0.9,
+      "centerX": 0.4,
+      "centerY": 0.3,
+      "noiseDensity": 0.1,
+      "noiseSoftness": 0.12,
+      "noiseIntensity": 85.1
+    },
+    "layers": {
+      "ribbon": true,
+      "filaments": false,
+      "core": false,
+      "glow": false
+    },
+    "colors": {
+      "sparse": [
+        255,
+        255,
+        255
+      ],
+      "middle": [
+        0,
+        0,
+        0
+      ],
+      "dense": [
+        28,
+        10,
+        3
+      ]
+    },
+    "concentration": {
+      "radius": 44,
+      "denseNeighborWeight": 0.5
+    },
+    "brightness": {
+      "minimum": 0.15,
+      "maximum": 0.48,
+      "deathFadeSeconds": 8.6
+    },
+    "size": {
+      "scale": 2.3,
+      "ageGrowth": 0.8
+    },
+    "glow": {
+      "outerOpacity": 0.384,
+      "outerWidth": 12,
+      "innerOpacity": 0.254,
+      "innerWidth": 3.9
+    },
+    "ribbon": {
+      "minimumWidth": 3,
+      "maximumWidth": 6.1,
+      "referenceSpeed": 500,
+      "surfaceOpacity": 0.09
+    },
+    "threads": {
+      "count": 10,
+      "spread": 0.4,
+      "coreWidth": 4,
+      "filamentWidth": 0.05,
+      "coreOpacity": 0.53,
+      "filamentOpacity": 0.17,
+      "twistCycles": 0,
+      "twistSpeed": 3,
+      "strandPhaseOffset": 0,
+      "particlePhaseOffset": 6.3
+    }
+  },
+  "controls": {
+    "vortex-count": 2,
+    "vortex-strength": 28,
+    "interaction-radius": 53,
+    "repulsion-strength": 42,
+    "attraction-radius": 82,
+    "attraction-strength": 66,
+    "trail-length": 180,
+    "onset-threshold": 0.9,
+    "rebel-chance": 0,
+    "mutant-chance": 0,
+    "unstable-chance": 0
+  },
+  "modulation": {
+    "enabled": true,
+    "rows": [
+      {
+        "source": "lowMids",
+        "target": "repulsionStrength",
+        "intensity": 1
+      },
+      {
+        "source": "sub",
+        "target": "vortexStrength",
+        "intensity": 0.77
+      },
+      {
+        "source": "highs",
+        "target": "repulsionStrength",
+        "intensity": 0.64
+      },
+      {
+        "source": "transient",
+        "target": "spawnParticles",
+        "intensity": 0.3
+      },
+      {
+        "source": "sub",
+        "target": "attractionStrength",
+        "intensity": 0.26
+      },
+      {
+        "source": "transient",
+        "target": "trailLength",
+        "intensity": 0.7
+      }
+    ]
+  }
+}
